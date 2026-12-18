@@ -101,7 +101,10 @@ pagination: false
   .page-flow :is(span, div, small) { margin: 0; position: relative; }
   .page-flow span { display: block; border: 1px solid var(--sl-color-gray-5); border-radius: .65rem; font-weight: 600; padding: .5rem; overflow-wrap: anywhere; }
   .page-flow .subflow > span, .page-flow > span, .page-flow summary { max-width: 27rem; margin-inline: auto; }
-  .page-flow .subflow { position: relative; margin: 0; }
+  .page-flow details.subflow {
+    position: relative; margin: 0;
+    border-inline-start: 0; padding-inline-start: 0;
+  }
   .page-flow summary {
     position: relative; display: block; list-style: none; cursor: pointer;
     padding: .5rem 2rem; font-weight: 600; border-radius: .65rem;
@@ -148,7 +151,9 @@ pagination: false
     content: ''; position: absolute; left: 50%; top: 100%; height: .85rem; border-left: 1px solid var(--line);
   }
   .page-flow .cache > .route:last-child::after { top: auto; bottom: 0; }
-  .page-flow .fork + span::before,
+  .page-flow .subflow > .fork + span::before,
+  .page-flow .route > .fork + span::before,
+  .page-flow > .fork + span::before,
   .page-flow .subflow[open]:has(> .fork:last-child) + span::before { line-height: .85rem; }
   .page-flow small {
     display: block; color: var(--sl-color-gray-2); font-size: .875rem; font-weight: 400;
