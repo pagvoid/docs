@@ -3,8 +3,6 @@ title: Navigation
 tableOfContents: false
 ---
 
-Chrome requests the main document. Once Chrome commits the navigation, the renderer can start parsing HTML while the rest of the response is still arriving.
-
 <figure class="page-flow not-content" aria-label="Navigation flow">
   <div class="subflow-body">
     <span>Enter address or keywords<small>Browser process · UI thread</small></span>
@@ -16,11 +14,13 @@ Chrome requests the main document. Once Chrome commits the navigation, the rende
     <span>Start navigation<small>Press Enter to request the destination. Chrome can prepare a renderer while the request is in flight.</small></span>
     <span>Service worker interception<small>A controlling worker can <a href="#response">return a response</a> directly. Otherwise the request follows the fetch path below.</small></span>
     <details class="subflow not-content">
-      <summary>Check HTTP cache<small>Can the browser use stored HTML without contacting the server?</small></summary>
+      <summary>Check HTTP cache<small>Can the browser reuse stored HTML without waiting for the server?</small></summary>
       <div class="subflow-body">
+        <span>Find a matching response<small>Check the URL, method and request headers named by Vary. A miss goes straight to the network.</small></span>
+        <span>Can Chrome serve this copy now?<small>Compare its age with its freshness lifetime and check <a href="#http-cache">Cache-Control directives</a>.</small></span>
         <div class="fork cache">
           <div class="route">
-            <span>Yes · Cache hit<small>Read stored HTML</small></span>
+            <span>Yes · Cache hit<small>Read the matching HTML. A stale copy may also qualify for background revalidation.</small></span>
           </div>
           <div class="route">
             <span>No · Miss or revalidation<small>Can the browser reuse an existing connection?</small></span>
@@ -35,10 +35,10 @@ Chrome requests the main document. Once Chrome commits the navigation, the rende
                 <span>TLS handshake</span>
               </div>
             </div>
-            <span>HTTP GET<small>Send a validator when revalidating. For a redirect, follow the new URL and repeat the request checks.</small></span>
+            <span>HTTP GET<small>For validation, send If-None-Match or If-Modified-Since, or both. For a redirect, follow the new URL and repeat the request checks.</small></span>
             <div class="fork">
               <span>200 OK<small>Stream the response body</small></span>
-              <span>304 Not Modified<small>Reuse the cached HTML</small></span>
+              <span>304 Not Modified<small>Update cached headers and reuse the stored HTML</small></span>
             </div>
           </div>
         </div>
@@ -50,6 +50,35 @@ Chrome requests the main document. Once Chrome commits the navigation, the rende
   </div>
 </figure>
 
+## HTTP cache
+
+<figure class="page-flow cache-decisions not-content" aria-label="Browser HTTP cache decisions for a normal GET">
+  <div class="subflow-body">
+    <div class="cache-step">
+      <span>Matching entry?<small>Method + URL + request headers listed in Vary</small></span>
+      <span>No · Send a GET<small>200 OK · Stream the HTML</small></span>
+    </div>
+    <div class="cache-step" data-path="Yes">
+      <span>Fresh and reusable?<small>Date and Age help estimate age. Compare it with Cache-Control: max-age or Expires. With no-cache, validate even if fresh.</small></span>
+      <span>Yes · Use cached HTML<small>No network request</small></span>
+    </div>
+    <div class="cache-step" data-path="No">
+      <span>Any validators?<small>ETag or Last-Modified</small></span>
+      <span>No · Send a GET<small>200 OK · Stream the HTML</small></span>
+    </div>
+    <div class="cache-step" data-path="Yes">
+      <span>Send a conditional GET<small>ETag → If-None-Match</small><small>Last-Modified → If-Modified-Since</small></span>
+      <span>200 OK · Changed<small>Stream the new HTML</small></span>
+    </div>
+    <div class="cache-step" data-path="Unchanged">
+      <span>304 Not Modified<small>Update headers and reuse the stored HTML</small></span>
+    </div>
+  </div>
+</figure>
+
 ## References
 
+- [HTTP Caching (RFC 9111)](https://www.rfc-editor.org/rfc/rfc9111.html) — storage, freshness and validation
+- [HTTP Semantics (RFC 9110, section 13.2.2)](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.2.2) — precedence of conditional headers
+- [HTTP Cache-Control Extensions (RFC 5861)](https://www.rfc-editor.org/rfc/rfc5861.html#section-3) — background revalidation
 - <a href="https://developer.chrome.com/blog/inside-browser-part2?hl=en" target="_blank" rel="noopener noreferrer">Inside look at modern web browser (part 2)</a> — Chrome for Developers

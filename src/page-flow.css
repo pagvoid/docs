@@ -68,3 +68,31 @@
   .page-flow .cache > .route:last-child::after { bottom: .4rem; }
   .page-flow span, .page-flow small { overflow-wrap: anywhere; }
 }
+
+.cache-decisions .cache-step {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) 2rem minmax(0, 2fr);
+  align-items: center;
+}
+.cache-decisions .cache-step span { background: var(--sl-color-bg); }
+.cache-decisions .cache-step span + span {
+  grid-column: 3;
+  background: var(--sl-color-gray-6);
+}
+.cache-decisions .cache-step span + span::before {
+  content: '→';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2rem;
+  color: var(--line);
+}
+.cache-decisions .cache-step[data-path]::before {
+  content: attr(data-path) ' ↓';
+  grid-column: 1 / -1;
+  width: calc((100% - 2rem) * .6);
+  font-size: .875rem;
+  line-height: 2rem;
+  color: var(--sl-color-gray-2);
+}
