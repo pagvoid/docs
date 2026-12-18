@@ -51,53 +51,63 @@ pagination: false
       <span>Commit navigation<small>Send the document stream via IPC. Once the renderer confirms, update the address bar and session history.</small></span>
     </div>
   </details>
-  <span class="stage" id="rendering">Parse HTML<small>Rendering · Renderer main thread</small></span>
-  <span>Build the DOM<small>The parser turns HTML into nodes. The preload scanner can look ahead and start CSS, JS and image downloads in parallel.</small></span>
-  <details class="subflow not-content">
-    <summary>Stylesheets and synchronous scripts<small>A script can pause HTML parsing while it waits for earlier stylesheets.</small></summary>
+  <details class="subflow not-content" id="rendering">
+    <summary class="stage">Rendering<small>The browser parses incoming HTML, computes styles and layout, and draws the page on screen.</small></summary>
     <div class="subflow-body">
-      <span>Encounter a stylesheet link<small>The HTML parser keeps going while the stylesheet loads.</small></span>
-      <div class="fork">
-        <div class="route">
-          <span>Continue parsing HTML<small>Reach an external classic script without async or defer</small></span>
-          <span>Pause HTML parsing<small>Wait for the script download to finish if it’s still in progress.</small></span>
+      <span>Parse HTML<small>The renderer’s main thread can start parsing while the document is still downloading.</small></span>
+      <span>Build the DOM<small>The parser turns HTML into nodes. The preload scanner can look ahead and start CSS, JS and image downloads in parallel.</small></span>
+      <details class="subflow not-content">
+        <summary>Stylesheets and synchronous scripts<small>A script can pause HTML parsing while it waits for earlier stylesheets.</small></summary>
+        <div class="subflow-body">
+          <span>Encounter a stylesheet link<small>The HTML parser keeps going while the stylesheet loads.</small></span>
+          <div class="fork">
+            <div class="route">
+              <span>Continue parsing HTML<small>Reach an external classic script without async or defer</small></span>
+              <span>Pause HTML parsing<small>Wait for the script download to finish if it’s still in progress.</small></span>
+            </div>
+            <div class="route">
+              <span>Load the stylesheet<small>CSS and JavaScript can download at the same time.</small></span>
+              <span>CSS → CSSOM<small>Parse the stylesheet into CSS rules</small></span>
+            </div>
+          </div>
+          <span class="script-wait">Wait for both before running JS<small>If the script downloads first, HTML parsing stays paused until all earlier script-blocking stylesheets are ready.</small></span>
+          <span>Execute JavaScript<small>HTML parsing remains paused while the script runs.</small></span>
+          <span>Resume HTML parsing<small>Continue building the DOM after the script finishes.</small></span>
         </div>
-        <div class="route">
-          <span>Load the stylesheet<small>CSS and JavaScript can download at the same time.</small></span>
-          <span>CSS → CSSOM<small>Parse the stylesheet into CSS rules</small></span>
-        </div>
-      </div>
-      <span class="script-wait">Wait for both before running JS<small>If the script downloads first, HTML parsing stays paused until all earlier script-blocking stylesheets are ready.</small></span>
-      <span>Execute JavaScript<small>HTML parsing remains paused while the script runs.</small></span>
-      <span>Resume HTML parsing<small>Continue building the DOM after the script finishes.</small></span>
+      </details>
+      <span id="style-calculation">Style calculation<small>Match CSS rules to DOM nodes and compute styles</small></span>
+      <span>Layout<small>Build the layout tree and calculate box sizes and positions</small></span>
+      <span>Paint<small>Record what to draw and in which order</small></span>
+      <span>Organize layers<small>Pass paint records and layer information to the compositor thread</small></span>
+      <span id="tiles">Rasterization<small>The compositor splits layers into tiles. Raster workers turn visible and nearby tiles into pixels first.</small></span>
+      <span id="compositing">Compositing<small>Combine tile positions and textures into draw quads, then submit a compositor frame via IPC</small></span>
+      <span>Display the frame<small>The display compositor combines page content with the browser UI and draws the result on screen</small></span>
     </div>
   </details>
-  <span id="style-calculation">Style calculation<small>Match CSS rules to DOM nodes and compute styles</small></span>
-  <span>Layout<small>Build the layout tree and calculate box sizes and positions</small></span>
-  <span>Paint<small>Record what to draw and in which order</small></span>
-  <span>Organize layers<small>Pass paint records and layer information to the compositor thread</small></span>
-  <span id="tiles">Rasterization<small>The compositor splits layers into tiles. Raster workers turn visible and nearby tiles into pixels first.</small></span>
-  <span id="compositing">Compositing<small>Combine tile positions and textures into draw quads, then submit a compositor frame via IPC</small></span>
-  <span>Display the frame<small>The display compositor combines page content with the browser UI and draws the result on screen</small></span>
   <div class="milestone">Initial load complete<small>After all frames finish their load handlers, Chrome stops the loading indicator. Painting and interaction can start earlier.</small></div>
-  <span class="stage" id="interaction">Scroll, tap or click<small>Interaction · Browser process → Renderer compositor</small></span>
-  <details class="subflow not-content">
-    <summary>Route input<small>Can the compositor scroll without waiting for the main thread?</small></summary>
+  <details class="subflow not-content" id="interaction">
+    <summary class="stage">Interaction<small>The browser handles user input and updates the next frame when the page changes.</small></summary>
     <div class="subflow-body">
-      <div class="fork">
-        <div class="route">
-          <span>Yes · Compositor thread<small>For a scroll in a fast-scrollable region, update the viewport immediately</small></span>
-          <span>Reuse existing tiles<small>Request newly exposed tiles as needed. Passive listeners allow scrolling to proceed without waiting.</small></span>
+      <span>Scroll, tap or click<small>Browser process → Renderer compositor</small></span>
+      <details class="subflow not-content">
+        <summary>Route input<small>Can the compositor scroll without waiting for the main thread?</small></summary>
+        <div class="subflow-body">
+          <div class="fork">
+            <div class="route">
+              <span>Yes · Compositor thread<small>For a scroll in a fast-scrollable region, update the viewport immediately</small></span>
+              <span>Reuse existing tiles<small>Request newly exposed tiles as needed. Passive listeners allow scrolling to proceed without waiting.</small></span>
+            </div>
+            <div class="route">
+              <span>No · Main thread<small>Hit-test the coordinates to find the event target</small></span>
+              <span>Dispatch the event<small>Run listeners. A non-passive listener can cancel a cancelable default action.</small></span>
+              <span>Apply changes<small>Continuous input events may be coalesced. Schedule visual updates with requestAnimationFrame.</small></span>
+            </div>
+          </div>
         </div>
-        <div class="route">
-          <span>No · Main thread<small>Hit-test the coordinates to find the event target</small></span>
-          <span>Dispatch the event<small>Run listeners. A non-passive listener can cancel a cancelable default action.</small></span>
-          <span>Apply changes<small>Continuous input events may be coalesced. Schedule visual updates with requestAnimationFrame.</small></span>
-        </div>
-      </div>
+      </details>
+      <span>Update the next frame<small>For visual changes, resume at <a href="#style-calculation">style calculation</a>, <a href="#tiles">rasterization</a> or <a href="#compositing">compositing</a> as needed.</small></span>
     </div>
   </details>
-  <span class="stage">Update the next frame<small>For visual changes, resume at <a href="#style-calculation">style calculation</a>, <a href="#tiles">rasterization</a> or <a href="#compositing">compositing</a> as needed.</small></span>
 </figure>
 
 ## References
