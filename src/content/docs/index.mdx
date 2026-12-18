@@ -6,22 +6,41 @@ pagination: false
 ---
 
 <figure class="page-flow" aria-label="Browser rendering flowchart">
-  <span>Enter URL</span>
-  <span>Can the HTTP cache serve the document directly?</span>
+  <span>Enter address or keywords</span>
+  <span>Handling input<small>Search query or URL?</small></span>
+  <div class="fork">
+    <span>Search query<small>Build the search engine URL</small></span>
+    <span>Web address<small>Parse and normalize the URL</small></span>
+  </div>
+  <span>Start navigation<small>Press Enter to request the destination</small></span>
+  <span class="cache-check">Check HTTP cache<small>Can the browser use the stored HTML without contacting the server?</small></span>
   <div class="fork cache">
     <div class="route">
       <span>Yes · Cache hit<small>Read stored HTML</small></span>
     </div>
     <div class="route">
-      <span>No · Miss or revalidation<small>Reuse an open connection if available</small></span>
-      <span>New HTTP/2 connection only<small>DNS cache or lookup → IP address</small><small>TCP → TLS</small></span>
+      <span>No · Miss or revalidation<small>Can the browser reuse an existing connection?</small></span>
+      <div class="fork">
+        <div class="route">
+          <span>Yes · Reuse connection</span>
+        </div>
+        <div class="route">
+          <span>No · New connection<small>HTTP/2 over TLS</small></span>
+          <span>DNS resolution<small>Use a cached IP address or query DNS on a miss</small></span>
+          <span>TCP handshake</span>
+          <span>TLS handshake</span>
+        </div>
+      </div>
       <span>HTTP GET<small>Include a validator if available</small></span>
       <div class="fork">
-        <span>200<small>New HTML</small></span>
-        <span>304<small>Reuse HTML</small></span>
+        <span>200 OK<small>Use the response body</small></span>
+        <span>304 Not Modified<small>Reuse the cached HTML</small></span>
       </div>
     </div>
   </div>
+  <span>Read response<small>Check the content type and continue for HTML</small></span>
+  <span>Find a renderer process<small>Chrome can prepare one while the request is in flight</small></span>
+  <span>Commit navigation<small>Hand the document stream to the renderer</small></span>
   <span>Parse HTML</span>
   <div class="fork">
     <span>DOM</span>
@@ -35,6 +54,10 @@ pagination: false
   <span>Display the frame</span>
 </figure>
 
+## References
+
+- [Inside look at modern web browser (part 2)](https://developer.chrome.com/blog/inside-browser-part2?hl=en) — Chrome for Developers
+
 <style>{`
   .page-flow { margin-inline: 0; --line: var(--sl-color-gray-3); text-align: center; line-height: 1.4; }
   .page-flow :is(span, div, small) { margin: 0; position: relative; }
@@ -46,14 +69,14 @@ pagination: false
   .page-flow .cache { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
   .page-flow .route { display: flex; flex-direction: column; justify-content: center; }
   .page-flow .route:first-child { background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat; }
-  .page-flow .route span, .page-flow > span:nth-child(2) { background-color: var(--sl-color-gray-6); }
-  .page-flow .route > span:nth-child(2) { border-style: dashed; }
+  .page-flow .route span, .page-flow .cache-check { background-color: var(--sl-color-gray-6); }
   .page-flow :is(span, .fork) + span { margin-top: 1.6rem; }
   .page-flow :is(span, .fork) + span::before {
     content: '↓'; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
     line-height: 1.6rem; color: var(--line); font-weight: 400;
   }
   .page-flow .fork { margin-block: 1.6rem; }
+  .page-flow .fork:has(+ span) { margin-bottom: 0; }
   .page-flow .fork::before, .page-flow .fork::after {
     content: ''; position: absolute; inset-inline: calc(25% - .125rem); height: .75rem;
     border: 1px solid var(--line); border-bottom: 0; bottom: 100%;
@@ -62,10 +85,10 @@ pagination: false
   .page-flow .cache::before, .page-flow .cache::after {
     left: calc(16.667% - .0833rem); right: calc(33.333% - .1667rem);
   }
-  .page-flow span:has(+ .fork)::after, .page-flow .route:last-child::after {
+  .page-flow span:has(+ .fork)::after, .page-flow .cache > .route:last-child::after {
     content: ''; position: absolute; left: 50%; top: 100%; height: .85rem; border-left: 1px solid var(--line);
   }
-  .page-flow .route:last-child::after { top: auto; bottom: 0; }
+  .page-flow .cache > .route:last-child::after { top: auto; bottom: 0; }
   .page-flow .fork + span::before { line-height: .85rem; }
   .page-flow small {
     display: block; color: var(--sl-color-gray-2); font-size: .875rem; font-weight: 400;
