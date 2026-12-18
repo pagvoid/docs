@@ -18,43 +18,48 @@ tableOfContents: false
       <div class="subflow-body">
         <div class="cache-step">
           <span>Matching entry?<small>Method + URL + request headers listed in Vary</small></span>
-          <span>No · Send a GET<small>200 OK · Stream the HTML</small></span>
+          <span>No · Unconditional GET</span>
         </div>
         <div class="cache-step" data-path="Yes">
           <span>Fresh and reusable?<small>Date and Age help estimate age. Compare it with Cache-Control: max-age or Expires. With no-cache, validate even if fresh.</small></span>
-          <span>Yes · Use cached HTML<small>No network request</small></span>
+          <span>Yes · Reuse directly</span>
         </div>
         <div class="cache-step" data-path="No">
           <span>Any validators?<small>ETag or Last-Modified</small></span>
-          <span>No · Send a GET<small>200 OK · Stream the HTML</small></span>
+          <span>No · Unconditional GET</span>
         </div>
         <div class="cache-step" data-path="Yes">
-          <span>Send a conditional GET<small>ETag → If-None-Match</small><small>Last-Modified → If-Modified-Since</small></span>
-          <span>200 OK · Changed<small>Stream the new HTML</small></span>
-        </div>
-        <div class="cache-step" data-path="Unchanged">
-          <span>304 Not Modified<small>Update headers and reuse the stored HTML</small></span>
+          <span>Conditional GET<small>ETag → If-None-Match</small><small>Last-Modified → If-Modified-Since</small></span>
         </div>
       </div>
     </details>
-    <details class="subflow not-content">
-      <summary>Network request<small>On a cache miss or when validation is required</small></summary>
-      <div class="subflow-body">
-        <span>Can Chrome reuse a connection?</span>
-        <div class="fork">
-          <div class="route">
-            <span>Yes · Reuse connection</span>
+    <div class="fork response-paths">
+      <div class="route">
+        <span>Use cached HTML<small>No network request</small></span>
+      </div>
+      <details class="subflow not-content">
+        <summary>Network request<small>Cache miss or revalidation</small></summary>
+        <div class="subflow-body">
+          <span>Can Chrome reuse a connection?</span>
+          <div class="fork">
+            <div class="route">
+              <span>Yes · Reuse connection</span>
+            </div>
+            <div class="route">
+              <span>No · New connection<small>HTTP/2 over TLS</small></span>
+              <span>DNS resolution<small>Use a cached IP address or query DNS on a miss</small></span>
+              <span>TCP handshake</span>
+              <span>TLS handshake</span>
+            </div>
           </div>
-          <div class="route">
-            <span>No · New connection<small>HTTP/2 over TLS</small></span>
-            <span>DNS resolution<small>Use a cached IP address or query DNS on a miss</small></span>
-            <span>TCP handshake</span>
-            <span>TLS handshake</span>
+          <span>HTTP GET<small>For a redirect, follow the new URL and repeat the request checks.</small></span>
+          <div class="fork">
+            <span>200 OK<small>Stream the HTML</small></span>
+            <span>304 Not Modified<small>Update headers and reuse the stored HTML</small></span>
           </div>
         </div>
-        <span>HTTP GET<small>For a redirect, follow the new URL and repeat the request checks.</small></span>
-      </div>
-    </details>
+      </details>
+    </div>
     <span id="response">Read response<small>Check safety and content type. Route downloads to the download manager and continue here for HTML.</small></span>
     <span>Find a renderer process<small>Confirm the renderer for the final site after redirects</small></span>
     <span>Commit navigation<small>Send the document stream via IPC. Once the renderer confirms, update the address bar and session history.</small></span>
