@@ -17,15 +17,18 @@ title: Navigation
       <div class="subflow-body">
         <div class="cache-step">
           <span>Matching entry?<small>Method + URL + request headers listed in Vary</small></span>
-          <span>No · Unconditional GET</span>
+          <span>No · GET without validators</span>
         </div>
         <div class="cache-step" data-path="Yes">
-          <span>Fresh and reusable?<small>Date and Age help estimate age. Compare it with Cache-Control: max-age or Expires. With no-cache, validate even if fresh.</small></span>
+          <span>Determine freshness lifetime<small>Use Cache-Control: max-age if present. Otherwise, use Expires minus Date.</small><small>If neither is present, the browser may estimate the lifetime.</small><small>Servers that set max-age may also send Expires for compatibility with HTTP/1.0 caches.</small></span>
+        </div>
+        <div class="cache-step" data-path="">
+          <span>Fresh and reusable?<small>Estimate age using Date and Age. Is it below the freshness lifetime?</small><small>With no-cache, validate even if fresh.</small></span>
           <span>Yes · Reuse directly</span>
         </div>
         <div class="cache-step" data-path="No">
           <span>Any validators?<small>ETag or Last-Modified</small></span>
-          <span>No · Unconditional GET</span>
+          <span>No · GET without validators</span>
         </div>
         <div class="cache-step" data-path="Yes">
           <span>Conditional GET<small>ETag → If-None-Match</small><small>Last-Modified → If-Modified-Since</small></span>
