@@ -1,233 +1,73 @@
 ---
 title: From URL to Pixels
-description: Trace a browser navigation from pressing Enter through DNS, HTTPS, the server response, HTML parsing, layout, paint, and the first frame on screen.
+template: splash
+tableOfContents: false
+pagination: false
 ---
 
-You enter `https://example.com/guide?lang=en#intro` and press **Enter**. A moment later, you see the opening paragraph. How did the browser find the server, decide where to break the first line, and turn those words into pixels?
-
-Follow a first visit with an empty cache and a new HTTPS connection. Select any stage to jump to it. On a return visit, a fresh cached response can take you straight from the first stage to HTML parsing.
-
-<nav class="page-flow" aria-label="From pressing Enter to the first frame">
-  <a href="#navigation"><b>01</b><span>Read the URL<small>Choose a destination and check the cache</small></span></a>
-  <a href="#connection"><b>02</b><span>Connect to the server<small>DNS → TCP → TLS for this HTTP/2 example</small></span></a>
-  <a href="#response"><b>03</b><span>Request the document<small>Send a GET request and receive HTML bytes</small></span></a>
-  <a href="#parsing"><b>04</b><span>Parse the response<small>Build the DOM and discover other resources</small></span></a>
-  <a href="#style-calculation"><b>05</b><span>Calculate styles and layout<small>Resolve CSS, measure text and position boxes</small></span></a>
-  <a href="#paint-and-rasterization"><b>06</b><span>Produce a frame<small>Paint → rasterize → composite → display</small></span></a>
-</nav>
-
-## Navigation
-
-The address bar first decides whether the input looks like a URL or a search query. Here the explicit `https://` makes the destination clear. The browser splits the URL into parts that have different jobs.
-
-| Part | How the browser uses it |
-| --- | --- |
-| `https` | Use a secure connection, on port 443 by default. |
-| `example.com` | Resolve this host and check the server's certificate against it. |
-| `/guide` | Request the guide resource. |
-| `?lang=en` | Include the query in the request so the server can choose a language. |
-| `#intro` | Look for a matching target in the document and scroll to it. |
-
-**The fragment stays in the browser.** Changing only `#intro` to `#summary` on an already loaded page can move the viewport without fetching another document.
-
-Before opening a connection, the browser may already have a way to answer the request. An active service worker in scope can supply a response, for example from an offline cache. For a normal fetch, the browser checks its [HTTP cache](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching).
-
-- **Fresh copy.** If the request and caching rules allow reuse, the browser can read the stored response immediately.
-- **Stale copy.** If the stored response has an `ETag`, the browser can send it in `If-None-Match`. A `304 Not Modified` response lets it reuse the saved body. This saves download bytes but still costs a round trip.
-- **No copy.** Our first visit needs a response from the network.
-
-## Connection
-
-The browser checks for a suitable open connection. If it finds one, it can send another request over it. Otherwise, follow the setup for a new HTTP/2 connection.
-
-1. **Resolve the host with DNS.** The browser or operating system may have a cached address. On a miss, a recursive resolver looks up the name. With an empty resolver cache, it can follow referrals from the DNS root to the `.com` servers and then to the authoritative servers for `example.com`. The answer can include IPv4 (`A`) and IPv6 (`AAAA`) addresses. One may belong to a nearby content delivery network (CDN).
-2. **Open a TCP connection.** The client sends a SYN packet, the server replies with SYN-ACK, and the client acknowledges with ACK. Both ends can now exchange an ordered stream of bytes. A long network round trip makes this setup visible even for a tiny HTML file.
-3. **Negotiate TLS.** The client offers supported encryption settings and application protocols. During a full handshake, the browser verifies the certificate chain, validity period and hostname. The peers establish shared traffic keys and agree to use HTTP/2 (`h2`) through ALPN.
-
-With **HTTP/3**, the browser uses QUIC over UDP. QUIC incorporates the TLS 1.3 handshake into connection setup, so there is no separate TCP handshake. The HTTP request still has a method, a destination and headers. [How HTTP evolved](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Evolution_of_HTTP) explains the transport differences.
-
-## Response
-
-Here is the request in a readable form. HTTP/2 encodes these fields into binary frames. Notice where the query string ends.
-
-```http
-:method: GET
-:scheme: https
-:authority: example.com
-:path: /guide?lang=en
-accept: text/html
-accept-encoding: gzip
-```
-
-A CDN may answer from its own cache even when the browser's cache is empty. On a miss, it forwards the request to the origin. In this example, the application matches `/guide`, reads `lang=en`, loads the English article and starts writing HTML. A static site could serve a prebuilt file instead.
-
-```http
-:status: 200
-content-type: text/html; charset=utf-8
-content-encoding: gzip
-cache-control: max-age=600
-etag: "guide-en-v3"
-```
-
-The status tells the browser the request succeeded. The headers say how to decompress and decode the body, how long it can stay fresh (600 seconds), and which version to validate later. If the server had returned `301` with a `Location` header, the browser would follow that URL and check again whether it needed a new connection.
-
-**Time to first byte (TTFB)** measures how long it takes for the first response byte to arrive. Measured from navigation start, it includes connection setup, network travel and server work. The browser still needs enough content and style information to draw something.
-
-## Parsing
-
-As compressed bytes arrive, the browser decompresses them and decodes the resulting bytes into characters. The HTML tokenizer recognizes start tags, text and end tags. A tree builder uses these tokens to create the **Document Object Model (DOM)**. It can do this while the rest of the response is in flight.
-
-```html
-<!doctype html>
-<html lang="en">
-  <head>
-    <title>Guide</title>
-    <link rel="stylesheet" href="/article.css">
-    <script defer src="/guide.js"></script>
-  </head>
-  <body>
-    <p id="intro" class="intro">A browser breaks this sentence into lines.</p>
-    <div>Next block</div>
-  </body>
-</html>
-```
-
-The paragraph and the following block become siblings. The sentence becomes a text node inside the paragraph. The browser now knows which words belong together. Where the first line ends still depends on the stylesheet and the available space.
-
-<figure class="parse-flow">
-  <div>HTML bytes arrive</div>
-  <div class="branches">
-    <span>Parse HTML<small>Build DOM nodes</small></span>
-    <span>Fetch article.css<small>Parse CSS rules</small></span>
+<figure class="page-flow" aria-label="Browser rendering flowchart">
+  <span>Enter URL</span>
+  <span>Can the HTTP cache serve the document directly?</span>
+  <div class="fork cache">
+    <div class="route">
+      <span>Yes · Cache hit<small>Read stored HTML</small></span>
+    </div>
+    <div class="route">
+      <span>No · Miss or revalidation<small>Reuse an open connection if available</small></span>
+      <span>New HTTP/2 connection only<small>DNS cache or lookup → IP address</small><small>TCP → TLS</small></span>
+      <span>HTTP GET<small>Include a validator if available</small></span>
+      <div class="fork">
+        <span>200<small>New HTML</small></span>
+        <span>304<small>Reuse HTML</small></span>
+      </div>
+    </div>
   </div>
-  <div>Calculate styles for available nodes</div>
-  <figcaption>The two paths overlap. The first render can use a partial DOM once the blocking stylesheet is ready.</figcaption>
+  <span>Parse HTML</span>
+  <div class="fork">
+    <span>DOM</span>
+    <span>CSS → CSSOM</span>
+  </div>
+  <span>Style calculation</span>
+  <span>Layout</span>
+  <span>Paint</span>
+  <span>Rasterization</span>
+  <span>Compositing</span>
+  <span>Display the frame</span>
 </figure>
 
-The browser discovers the stylesheet in the head and starts a separate request. A preload scanner can also look ahead for resources while the main parser is busy. Each resource has its own cache check, and multiple requests can share the HTTP/2 connection.
-
-**What can delay the first paragraph?**
-
-- The matching stylesheet in the head normally blocks rendering. The parser can continue building the DOM while CSS downloads.
-- A classic external script without `async` or `defer` pauses the parser at its tag until it can run and finishes. It may also have to wait for an earlier stylesheet. Put that script before the paragraph and the paragraph may not exist yet.
-- Our `defer` script downloads alongside parsing and runs after parsing, before `DOMContentLoaded`. An `async` script runs when ready and can interrupt parsing. Neither attribute makes heavy JavaScript free to run.
-
-This is why a slow stylesheet can leave the screen blank even when the HTML has arrived. The [critical rendering path](https://web.dev/articles/understanding-the-critical-path) consists of the work the browser needs to complete before it can draw the initial view.
-
-## Style calculation
-
-The browser parses CSS into rules represented by the **CSS Object Model (CSSOM)**. It matches selectors against elements, resolves competing declarations through the cascade, and accounts for inheritance and default values.
-
-```css
-.intro {
-  width: 80%;
-  font-size: 16px;
-  line-height: 1.5;
-}
-```
-
-The paragraph now has a computed font size of 16 CSS pixels. Its width is still a percentage. To turn that percentage into a distance, the browser needs the width of the containing block.
-
-## Layout and line breaks
-
-During **layout**, the browser determines the sizes and positions of boxes. A DOM element can generate several boxes or none at all. For example, an element with `display: none` stays in the DOM but generates no layout box.
-
-Suppose the containing block is 400 CSS pixels wide. The paragraph's 80% width gives its content 320 pixels. The browser measures the text using the selected font and finds line breaks that fit.
-
-With the styles above, a simple line of text is 24 pixels high. If narrowing the paragraph turns two lines into three, its height grows from 48 to 72 pixels. With everything else unchanged, the following block moves down 24 pixels. You can try this in the demo below.
-
-## Paint and rasterization
-
-Once the geometry is known, the browser records drawing instructions in the correct order. For the example, it needs to draw the paragraph background, the text over it, and the dashed line below. This stage is called **paint**.
-
-**Rasterization** turns those instructions into pixels. Browsers can divide large areas into tiles so they can rasterize just the parts that need updating. Selecting **Color** changes the pixels that form the letters while preserving their measurements and line breaks.
-
-## Compositing
-
-The browser can keep parts of a page in separate layers. The compositor positions and combines those layers to produce a frame for the display.
-
-Selecting **Transform** shifts the paragraph visually. Its original space in the layout stays reserved, so the dashed line stays put. If the paragraph already has a suitable rasterized layer, the compositor may be able to move it without repainting. A transform alone doesn't guarantee a separate layer.
-
-The compositor submits the finished frame for presentation. At a display refresh, the screen can finally show the paragraph. More frames follow as new content arrives. For example, a downloaded web font may have wider letters than the fallback font, forcing the paragraph to wrap again.
-
-## When is the page ready?
-
-A page can be visible while it is still loading. These milestones answer different questions.
-
-| Milestone | What just happened? |
-| --- | --- |
-| First Contentful Paint (FCP) | The browser first drew content such as text or an image. For this guide, that could be the paragraph. |
-| DOMContentLoaded | The HTML parser finished and deferred scripts like `guide.js` ran. Images may still be loading. |
-| Window `load` | Resources that delay the load event, such as ordinary eager images, finished loading or failed. Lazy images can arrive later. |
-
-FCP can fall on either side of `DOMContentLoaded`. If the server streams the paragraph early and pauses before sending the rest, the reader might see it before parsing ends. If a tiny document finishes parsing while a blocking stylesheet is downloading and no scripts depend on it, `DOMContentLoaded` can fire first.
-
-## Which steps run again?
-
-Try each change below. Watch the line breaks and the position of the dashed line, which marks the start of the next block.
-
-<fieldset class="render-demo">
-  <legend>Change one CSS property</legend>
-  <label><input type="radio" name="render" value="reset" checked /> Original</label>
-  <label><input type="radio" name="render" value="width" /> Width</label>
-  <label><input type="radio" name="render" value="color" /> Color</label>
-  <label><input type="radio" name="render" value="transform" /> Transform</label>
-  <p>A browser breaks this sentence into lines according to the space available for each word.</p>
-  <div>Next block</div>
-</fieldset>
-
-After the first frame, the browser can reuse earlier work. The [web.dev rendering performance guide](https://web.dev/articles/rendering-performance) describes how different CSS changes take different paths through the pipeline.
-
-| Change | What the browser typically needs to update |
-| --- | --- |
-| Paragraph width | Layout, paint, rasterization, and compositing |
-| Text color | Paint, rasterization, and compositing |
-| Transform on an existing layer | Compositing, if the layer can be reused |
-
-To investigate a slow interaction, record it in your browser's performance profiler. Try switching between **Original** and **Width** several times, then repeat with **Transform**. Look for layout events and paint work near each change. The controls themselves can cause small repaints, so check which part of the page was affected.
-
-The practical question is whether surrounding content should move. For an expanding article, let layout push the next block down. For a floating label that slides into view over the article, a transform keeps the text underneath in place.
-
-## Trace a real page load
-
-Open this page in Chrome DevTools and compare two recordings.
-
-1. In **Network**, select **Disable cache** and reload. Select the document request and open **Timing**. Look for DNS Lookup, Initial connection, SSL, Waiting for server response and Content Download. SSL can be part of connection time, so avoid adding the two durations together.
-2. Find a stylesheet in the waterfall. Compare its start time with the end of the document download. On a streamed page, the CSS request can begin before the last HTML byte arrives. The **Initiator** column helps identify what triggered the request.
-3. Clear **Disable cache** and navigate to the page again. Check the **Size** and **Status** columns for memory cache, disk cache, a `304`, or a new response. Disabling the HTTP cache leaves DNS entries and live connections available, so missing DNS or connection bars are normal.
-4. In **Performance**, record a reload with screenshots enabled. Find the FCP marker and inspect the main thread just before it. Look for **Parse HTML**, **Recalculate Style**, **Layout** and **Paint**. Compare the first screenshot containing text with the end of the network waterfall.
-
-If the document spends most of its time waiting for the first byte, investigate network latency and server processing. If HTML arrives quickly but the first screenshot stays blank, look for a pending stylesheet or a long script task before FCP. The [Network panel reference](https://developer.chrome.com/docs/devtools/network/reference) explains the timing breakdown.
-
 <style>{`
-  .page-flow, .parse-flow { --accent: var(--sl-color-text-accent); }
-  .page-flow a, .parse-flow > div, .parse-flow span {
-    border: 1px solid var(--sl-color-gray-5); border-radius: .65rem;
-    padding: .7rem 1rem; color: var(--sl-color-white); font-weight: 600;
+  .page-flow { margin-inline: 0; --line: var(--sl-color-gray-3); text-align: center; line-height: 1.4; }
+  .page-flow :is(span, div, small) { margin: 0; position: relative; }
+  .page-flow span { display: block; border: 1px solid var(--sl-color-gray-5); border-radius: .65rem; font-weight: 600; padding: .5rem; overflow-wrap: anywhere; }
+  .page-flow > span { max-width: 27rem; margin-inline: auto; }
+  .page-flow > span:is(:first-child, :last-child) { background: var(--sl-color-white); color: var(--sl-color-black); border-radius: 2rem; }
+  .page-flow > span:first-child small { color: inherit; }
+  .page-flow .fork { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .page-flow .cache { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .page-flow .route { display: flex; flex-direction: column; justify-content: center; }
+  .page-flow .route:first-child { background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat; }
+  .page-flow .route span, .page-flow > span:nth-child(2) { background-color: var(--sl-color-gray-6); }
+  .page-flow .route > span:nth-child(2) { border-style: dashed; }
+  .page-flow :is(span, .fork) + span { margin-top: 1.6rem; }
+  .page-flow :is(span, .fork) + span::before {
+    content: '↓'; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+    line-height: 1.6rem; color: var(--line); font-weight: 400;
   }
-  .page-flow a { display: flex; align-items: center; gap: 1rem; text-decoration: none; }
-  .page-flow a:hover, .page-flow a:focus-visible { border-color: var(--accent); background: var(--sl-color-gray-6); }
-  .page-flow b { color: var(--accent); font: 600 1rem var(--sl-font-mono); }
-  .page-flow small, .parse-flow small, .parse-flow figcaption {
+  .page-flow .fork { margin-block: 1.6rem; }
+  .page-flow .fork::before, .page-flow .fork::after {
+    content: ''; position: absolute; inset-inline: calc(25% - .125rem); height: .75rem;
+    border: 1px solid var(--line); border-bottom: 0; bottom: 100%;
+  }
+  .page-flow .fork::after { top: 100%; transform: rotate(180deg); }
+  .page-flow .cache::before, .page-flow .cache::after {
+    left: calc(16.667% - .0833rem); right: calc(33.333% - .1667rem);
+  }
+  .page-flow span:has(+ .fork)::after, .page-flow .route:last-child::after {
+    content: ''; position: absolute; left: 50%; top: 100%; height: .85rem; border-left: 1px solid var(--line);
+  }
+  .page-flow .route:last-child::after { top: auto; bottom: 0; }
+  .page-flow .fork + span::before { line-height: .85rem; }
+  .page-flow small {
     display: block; color: var(--sl-color-gray-2); font-size: .875rem; font-weight: 400;
   }
-  .page-flow a + a, .parse-flow > div + div { position: relative; margin-top: 1.7rem; }
-  .page-flow a + a::before, .parse-flow .branches span::before, .parse-flow .branches span::after {
-    content: '↓'; position: absolute; left: 50%; transform: translateX(-50%);
-    bottom: 100%; line-height: 1.7rem; color: var(--accent);
-  }
-  .parse-flow { text-align: center; margin-inline: 0; }
-  .parse-flow .branches { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; padding: 0; border: 0; }
-  .parse-flow .branches span { position: relative; margin: 0; padding-inline: .3rem; background: var(--sl-color-gray-6); overflow-wrap: anywhere; }
-  .parse-flow .branches span::after { top: 100%; bottom: auto; }
-  .markdown-actions-item > svg { width: 1rem; height: 1rem; flex-shrink: 0; }
-  .render-demo { min-width: 0; border: 1px solid var(--sl-color-gray-5); border-radius: .75rem; padding: 1rem; }
-  .render-demo legend { padding-inline: .4rem; font-weight: 600; }
-  .render-demo label { display: inline-flex; align-items: center; gap: .35rem; margin: 0 .9rem .5rem 0; cursor: pointer; }
-  .render-demo input { margin: 0; cursor: pointer; }
-  .render-demo p { width: min(88%, 32ch); margin: .75rem 0; padding: .6rem; background: var(--sl-color-gray-6); border-radius: .3rem; overflow-wrap: anywhere; }
-  .render-demo div { border-top: 1px dashed currentColor; padding-top: .4rem; font-size: .875rem; }
-  .render-demo:has([value="width"]:checked) p { width: min(55%, 18ch); }
-  .render-demo:has([value="color"]:checked) p { color: light-dark(#a53515, #ffab85); }
-  .render-demo:has([value="transform"]:checked) p { transform: translateX(12%); }
 `}</style>
