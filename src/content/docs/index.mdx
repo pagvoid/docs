@@ -5,14 +5,15 @@ tableOfContents: false
 pagination: false
 ---
 
-<figure class="page-flow" aria-label="Browser rendering flowchart">
-  <span>Enter address or keywords</span>
-  <span>Handling input<small>Search query or URL?</small></span>
+<figure class="page-flow" aria-label="Chrome navigation, rendering and input">
+  <span class="stage" id="navigation">Enter address or keywords<small>Navigation · Browser process</small></span>
+  <span>Handling input<small>The UI thread identifies a search query or URL</small></span>
   <div class="fork">
     <span>Search query<small>Build the search engine URL</small></span>
     <span>Web address<small>Parse and normalize the URL</small></span>
   </div>
-  <span>Start navigation<small>Press Enter to request the destination</small></span>
+  <span>Start navigation<small>Press Enter to request the destination. Chrome can prepare a renderer while the request is in flight.</small></span>
+  <span>Service worker interception<small>A controlling worker can <a href="#response">return a response</a> directly. Otherwise the request follows the fetch path below.</small></span>
   <span class="cache-check">Check HTTP cache<small>Can the browser use the stored HTML without contacting the server?</small></span>
   <div class="fork cache">
     <div class="route">
@@ -31,47 +32,79 @@ pagination: false
           <span>TLS handshake</span>
         </div>
       </div>
-      <span>HTTP GET<small>Include a validator if available</small></span>
+      <span>HTTP GET<small>Send a validator when revalidating. For a redirect, follow the new URL and repeat the request checks.</small></span>
       <div class="fork">
         <span>200 OK<small>Use the response body</small></span>
         <span>304 Not Modified<small>Reuse the cached HTML</small></span>
       </div>
     </div>
   </div>
-  <span>Read response<small>Check the content type and continue for HTML</small></span>
-  <span>Find a renderer process<small>Chrome can prepare one while the request is in flight</small></span>
-  <span>Commit navigation<small>Hand the document stream to the renderer</small></span>
-  <span>Parse HTML</span>
+  <span id="response">Read response<small>Check safety and content type. Route downloads to the download manager and continue here for HTML.</small></span>
+  <span>Find a renderer process<small>Confirm the renderer for the final site after redirects</small></span>
+  <span>Commit navigation<small>Send the document stream via IPC. Once the renderer confirms, update the address bar and session history.</small></span>
+  <span class="stage" id="rendering">Parse HTML<small>Rendering · Renderer main thread</small></span>
   <div class="fork">
-    <span>DOM</span>
-    <span>CSS → CSSOM</span>
+    <div class="route">
+      <span>Build the DOM<small>Turn the incoming HTML stream into nodes</small></span>
+      <span>Run parser-blocking scripts<small>Pause parsing until the script finishes, then resume</small></span>
+    </div>
+    <div class="route">
+      <span>Scan ahead for resources<small>The preload scanner can start fetching stylesheets, scripts and images in parallel</small></span>
+      <span>CSS → CSSOM<small>Parse stylesheet rules</small></span>
+    </div>
   </div>
-  <span>Style calculation</span>
-  <span>Layout</span>
-  <span>Paint</span>
-  <span>Rasterization</span>
-  <span>Compositing</span>
-  <span>Display the frame</span>
+  <span id="style-calculation">Style calculation<small>Match CSS rules to DOM nodes and compute styles</small></span>
+  <span>Layout<small>Build the layout tree and calculate box sizes and positions</small></span>
+  <span>Paint<small>Record what to draw and in which order</small></span>
+  <span>Organize layers<small>Pass paint records and layer information to the compositor thread</small></span>
+  <span id="tiles">Rasterization<small>The compositor splits layers into tiles. Raster workers turn visible and nearby tiles into pixels first.</small></span>
+  <span id="compositing">Compositing<small>Combine tile positions and textures into draw quads, then submit a compositor frame via IPC</small></span>
+  <span>Display the frame<small>The display compositor combines page content with the browser UI and draws the result on screen</small></span>
+  <div class="milestone">Initial load complete<small>After all frames finish their load handlers, Chrome stops the loading indicator. Painting and interaction can start earlier.</small></div>
+  <span class="stage" id="interaction">Scroll, tap or click<small>Interaction · Browser process → Renderer compositor</small></span>
+  <span>Route input<small>The browser forwards the event and its coordinates. Can the compositor scroll without waiting for the main thread?</small></span>
+  <div class="fork">
+    <div class="route">
+      <span>Yes · Compositor thread<small>For a scroll in a fast-scrollable region, update the viewport immediately</small></span>
+      <span>Reuse existing tiles<small>Request newly exposed tiles as needed. Passive listeners allow scrolling to proceed without waiting.</small></span>
+    </div>
+    <div class="route">
+      <span>No · Main thread<small>Hit-test the coordinates to find the event target</small></span>
+      <span>Dispatch the event<small>Run listeners. A non-passive listener can cancel a cancelable default action.</small></span>
+      <span>Apply changes<small>Continuous input events may be coalesced. Schedule visual updates with requestAnimationFrame.</small></span>
+    </div>
+  </div>
+  <span class="stage">Update the next frame<small>For visual changes, resume at <a href="#style-calculation">style calculation</a>, <a href="#tiles">rasterization</a> or <a href="#compositing">compositing</a> as needed.</small></span>
 </figure>
 
 ## References
 
+- <a href="https://developer.chrome.com/blog/inside-browser-part1?hl=en" target="_blank" rel="noopener noreferrer">Inside look at modern web browser (part 1)</a> — Chrome for Developers
 - <a href="https://developer.chrome.com/blog/inside-browser-part2?hl=en" target="_blank" rel="noopener noreferrer">Inside look at modern web browser (part 2)</a> — Chrome for Developers
+- <a href="https://developer.chrome.com/blog/inside-browser-part3?hl=en" target="_blank" rel="noopener noreferrer">Inside look at modern web browser (part 3)</a> — Chrome for Developers
+- <a href="https://developer.chrome.com/blog/inside-browser-part4?hl=en" target="_blank" rel="noopener noreferrer">Inside look at modern web browser (part 4)</a> — Chrome for Developers
 
 <style>{`
   .page-flow { margin-inline: 0; --line: var(--sl-color-gray-3); text-align: center; line-height: 1.4; }
   .page-flow :is(span, div, small) { margin: 0; position: relative; }
   .page-flow span { display: block; border: 1px solid var(--sl-color-gray-5); border-radius: .65rem; font-weight: 600; padding: .5rem; overflow-wrap: anywhere; }
   .page-flow > span { max-width: 27rem; margin-inline: auto; }
-  .page-flow > span:is(:first-child, :last-child) { background: var(--sl-color-white); color: var(--sl-color-black); border-radius: 2rem; }
-  .page-flow > span:first-child small { color: inherit; }
+  .page-flow .stage { background: var(--sl-color-white); color: var(--sl-color-black); border-radius: 1.5rem; }
+  .page-flow .stage :is(small, a) { color: inherit; }
+  .page-flow [id] { scroll-margin-top: 6rem; }
+  .page-flow .milestone {
+    margin-block: 1rem 2rem; padding: .75rem; font-weight: 600;
+    background: var(--sl-color-gray-6); border: 1px dashed var(--sl-color-gray-5); border-radius: .65rem;
+  }
+  .page-flow .route { background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat; }
   .page-flow .fork { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
   .page-flow .cache { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
   .page-flow .route { display: flex; flex-direction: column; justify-content: center; }
-  .page-flow .route:first-child { background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat; }
+  .page-flow .cache > .route:last-child { background: none; }
+  .page-flow .route > span + span::before { background: var(--sl-color-bg); }
   .page-flow .route span, .page-flow .cache-check { background-color: var(--sl-color-gray-6); }
-  .page-flow :is(span, .fork) + span { margin-top: 1.6rem; }
-  .page-flow :is(span, .fork) + span::before {
+  :is(.page-flow, .page-flow :where(.route)) > :is(span, .fork) + span { margin-top: 1.6rem; }
+  :is(.page-flow, .page-flow :where(.route)) > :is(span, .fork) + span::before {
     content: '↓'; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
     line-height: 1.6rem; color: var(--line); font-weight: 400;
   }
@@ -92,5 +125,12 @@ pagination: false
   .page-flow .fork + span::before { line-height: .85rem; }
   .page-flow small {
     display: block; color: var(--sl-color-gray-2); font-size: .875rem; font-weight: 400;
+  }
+  @media (max-width: 42rem) {
+    .page-flow .cache { display: flex; flex-direction: column; gap: 1rem; }
+    .page-flow .cache::before, .page-flow .cache::after { inset-inline: 50% auto; border: 0; border-left: 1px solid var(--line); }
+    .page-flow .cache > .route { border: 1px dashed var(--line); border-radius: .8rem; padding: .4rem; background: none; }
+    .page-flow .cache > .route:last-child::after { bottom: .4rem; }
+    .page-flow span, .page-flow small { overflow-wrap: anywhere; }
   }
 `}</style>
