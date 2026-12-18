@@ -6,46 +6,51 @@ pagination: false
 ---
 
 <figure class="page-flow" aria-label="Chrome navigation, rendering and input">
-  <span class="stage" id="navigation">Enter address or keywords<small>Navigation · Browser process</small></span>
-  <span>Handling input<small>The UI thread identifies a search query or URL</small></span>
-  <div class="fork">
-    <span>Search query<small>Build the search engine URL</small></span>
-    <span>Web address<small>Parse and normalize the URL</small></span>
-  </div>
-  <span>Start navigation<small>Press Enter to request the destination. Chrome can prepare a renderer while the request is in flight.</small></span>
-  <span>Service worker interception<small>A controlling worker can <a href="#response">return a response</a> directly. Otherwise the request follows the fetch path below.</small></span>
-  <details class="subflow not-content">
-    <summary>Check HTTP cache<small>Can the browser use stored HTML without contacting the server?</small></summary>
+  <details class="subflow not-content" id="navigation">
+    <summary class="stage">Navigation<small>The browser fetches the main document and passes the response stream to the renderer.</small></summary>
     <div class="subflow-body">
-      <div class="fork cache">
-        <div class="route">
-          <span>Yes · Cache hit<small>Read stored HTML</small></span>
-        </div>
-        <div class="route">
-          <span>No · Miss or revalidation<small>Can the browser reuse an existing connection?</small></span>
-          <div class="fork">
-            <div class="route">
-              <span>Yes · Reuse connection</span>
-            </div>
-            <div class="route">
-              <span>No · New connection<small>HTTP/2 over TLS</small></span>
-              <span>DNS resolution<small>Use a cached IP address or query DNS on a miss</small></span>
-              <span>TCP handshake</span>
-              <span>TLS handshake</span>
-            </div>
-          </div>
-          <span>HTTP GET<small>Send a validator when revalidating. For a redirect, follow the new URL and repeat the request checks.</small></span>
-          <div class="fork">
-            <span>200 OK<small>Use the response body</small></span>
-            <span>304 Not Modified<small>Reuse the cached HTML</small></span>
-          </div>
-        </div>
+      <span>Enter address or keywords<small>Browser process · UI thread</small></span>
+      <span>Handling input<small>The UI thread identifies a search query or URL</small></span>
+      <div class="fork">
+        <span>Search query<small>Build the search engine URL</small></span>
+        <span>Web address<small>Parse and normalize the URL</small></span>
       </div>
+      <span>Start navigation<small>Press Enter to request the destination. Chrome can prepare a renderer while the request is in flight.</small></span>
+      <span>Service worker interception<small>A controlling worker can <a href="#response">return a response</a> directly. Otherwise the request follows the fetch path below.</small></span>
+      <details class="subflow not-content">
+        <summary>Check HTTP cache<small>Can the browser use stored HTML without contacting the server?</small></summary>
+        <div class="subflow-body">
+          <div class="fork cache">
+            <div class="route">
+              <span>Yes · Cache hit<small>Read stored HTML</small></span>
+            </div>
+            <div class="route">
+              <span>No · Miss or revalidation<small>Can the browser reuse an existing connection?</small></span>
+              <div class="fork">
+                <div class="route">
+                  <span>Yes · Reuse connection</span>
+                </div>
+                <div class="route">
+                  <span>No · New connection<small>HTTP/2 over TLS</small></span>
+                  <span>DNS resolution<small>Use a cached IP address or query DNS on a miss</small></span>
+                  <span>TCP handshake</span>
+                  <span>TLS handshake</span>
+                </div>
+              </div>
+              <span>HTTP GET<small>Send a validator when revalidating. For a redirect, follow the new URL and repeat the request checks.</small></span>
+              <div class="fork">
+                <span>200 OK<small>Use the response body</small></span>
+                <span>304 Not Modified<small>Reuse the cached HTML</small></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+      <span id="response">Read response<small>Check safety and content type. Route downloads to the download manager and continue here for HTML.</small></span>
+      <span>Find a renderer process<small>Confirm the renderer for the final site after redirects</small></span>
+      <span>Commit navigation<small>Send the document stream via IPC. Once the renderer confirms, update the address bar and session history.</small></span>
     </div>
   </details>
-  <span id="response">Read response<small>Check safety and content type. Route downloads to the download manager and continue here for HTML.</small></span>
-  <span>Find a renderer process<small>Confirm the renderer for the final site after redirects</small></span>
-  <span>Commit navigation<small>Send the document stream via IPC. Once the renderer confirms, update the address bar and session history.</small></span>
   <span class="stage" id="rendering">Parse HTML<small>Rendering · Renderer main thread</small></span>
   <span>Build the DOM<small>The parser turns HTML into nodes. The preload scanner can look ahead and start CSS, JS and image downloads in parallel.</small></span>
   <details class="subflow not-content">
@@ -128,6 +133,7 @@ pagination: false
     background: var(--panel); border: 1px dashed var(--sl-color-gray-4);
     border-radius: 1rem; padding: 1rem clamp(.5rem, 2vw, 1.25rem);
   }
+  .page-flow .subflow-body .subflow-body { --panel: var(--sl-color-bg); }
   .page-flow .subflow-body > span:not(.script-wait) { background: var(--sl-color-bg); }
   .page-flow .subflow-body > .fork:first-child { margin-top: .75rem; }
   .page-flow .subflow-body > .fork:last-child { margin-bottom: .75rem; }
