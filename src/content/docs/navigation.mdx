@@ -1,0 +1,55 @@
+---
+title: Navigation
+tableOfContents: false
+---
+
+Chrome requests the main document. Once Chrome commits the navigation, the renderer can start parsing HTML while the rest of the response is still arriving.
+
+<figure class="page-flow not-content" aria-label="Navigation flow">
+  <div class="subflow-body">
+    <span>Enter address or keywords<small>Browser process · UI thread</small></span>
+    <span>Handling input<small>The UI thread identifies a search query or URL</small></span>
+    <div class="fork">
+      <span>Search query<small>Build the search engine URL</small></span>
+      <span>Web address<small>Parse and normalize the URL</small></span>
+    </div>
+    <span>Start navigation<small>Press Enter to request the destination. Chrome can prepare a renderer while the request is in flight.</small></span>
+    <span>Service worker interception<small>A controlling worker can <a href="#response">return a response</a> directly. Otherwise the request follows the fetch path below.</small></span>
+    <details class="subflow not-content">
+      <summary>Check HTTP cache<small>Can the browser use stored HTML without contacting the server?</small></summary>
+      <div class="subflow-body">
+        <div class="fork cache">
+          <div class="route">
+            <span>Yes · Cache hit<small>Read stored HTML</small></span>
+          </div>
+          <div class="route">
+            <span>No · Miss or revalidation<small>Can the browser reuse an existing connection?</small></span>
+            <div class="fork">
+              <div class="route">
+                <span>Yes · Reuse connection</span>
+              </div>
+              <div class="route">
+                <span>No · New connection<small>HTTP/2 over TLS</small></span>
+                <span>DNS resolution<small>Use a cached IP address or query DNS on a miss</small></span>
+                <span>TCP handshake</span>
+                <span>TLS handshake</span>
+              </div>
+            </div>
+            <span>HTTP GET<small>Send a validator when revalidating. For a redirect, follow the new URL and repeat the request checks.</small></span>
+            <div class="fork">
+              <span>200 OK<small>Stream the response body</small></span>
+              <span>304 Not Modified<small>Reuse the cached HTML</small></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
+    <span id="response">Read response<small>Check safety and content type. Route downloads to the download manager and continue here for HTML.</small></span>
+    <span>Find a renderer process<small>Confirm the renderer for the final site after redirects</small></span>
+    <span>Commit navigation<small>Send the document stream via IPC. Once the renderer confirms, update the address bar and session history.</small></span>
+  </div>
+</figure>
+
+## References
+
+- <a href="https://developer.chrome.com/blog/inside-browser-part2?hl=en" target="_blank" rel="noopener noreferrer">Inside look at modern web browser (part 2)</a> — Chrome for Developers

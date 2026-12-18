@@ -1,0 +1,70 @@
+.page-flow { margin-inline: 0; --line: var(--sl-color-gray-3); text-align: center; line-height: 1.4; }
+.page-flow :is(span, div, small) { margin: 0; position: relative; }
+.page-flow span { display: block; border: 1px solid var(--sl-color-gray-5); border-radius: .65rem; font-weight: 600; padding: .5rem; overflow-wrap: anywhere; }
+.page-flow .subflow-body > span, .page-flow summary { max-width: 27rem; margin-inline: auto; }
+.page-flow details.subflow {
+  position: relative; margin: 0;
+  border-inline-start: 0; padding-inline-start: 0;
+}
+.page-flow summary {
+  position: relative; display: block; list-style: none; cursor: pointer;
+  padding: .5rem 2rem; font-weight: 600; border-radius: .65rem;
+  border: 1px solid var(--sl-color-gray-4); background: var(--sl-color-gray-6);
+}
+.page-flow summary::-webkit-details-marker { display: none; }
+.page-flow summary:is(:hover, :focus-visible) { border-color: var(--sl-color-white); }
+.page-flow summary::before {
+  content: ''; position: absolute; right: 1rem; top: 50%; width: .5rem; height: .5rem;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg);
+}
+.page-flow [open] > summary::before { transform: translateY(-30%) rotate(225deg); }
+.page-flow .subflow-body {
+  --panel: color-mix(in srgb, var(--sl-color-white) 5%, var(--sl-color-bg));
+  background: var(--panel); border: 1px dashed var(--sl-color-gray-4);
+  border-radius: 1rem; padding: 1rem clamp(.5rem, 2vw, 1.25rem);
+}
+.page-flow .subflow-body .subflow-body { --panel: var(--sl-color-bg); }
+.page-flow .subflow-body > span:not(.script-wait) { background: var(--sl-color-bg); }
+.page-flow .subflow-body > .fork:first-child { margin-top: .75rem; }
+.page-flow .subflow-body > .fork:last-child { margin-bottom: .75rem; }
+.page-flow [id] { scroll-margin-top: 6rem; }
+.page-flow .route { background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat; }
+.page-flow .fork { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.page-flow .cache { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.page-flow .route { display: flex; flex-direction: column; justify-content: center; }
+.page-flow .cache > .route:last-child { background: none; }
+.page-flow .route > span + span::before { background: var(--panel, var(--sl-color-bg)); }
+.page-flow .route span, .page-flow .script-wait { background-color: var(--sl-color-gray-6); }
+.page-flow summary + .subflow-body,
+.page-flow :where(.route, .subflow-body) > :is(span, .fork, .subflow) + :is(span, .subflow) { margin-top: 1.6rem; }
+.page-flow summary + .subflow-body::before,
+.page-flow :where(.route, .subflow-body) > :is(span, .fork, .subflow) + :is(span, .subflow)::before {
+  content: '↓'; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+  line-height: 1.6rem; color: var(--line); font-weight: 400;
+}
+.page-flow .fork { margin-block: 1.6rem; }
+.page-flow .fork:has(+ span) { margin-bottom: 0; }
+.page-flow .fork::before, .page-flow .fork::after {
+  content: ''; position: absolute; inset-inline: calc(25% - .125rem); height: .75rem;
+  border: 1px solid var(--line); border-bottom: 0; bottom: 100%;
+}
+.page-flow .fork::after { top: 100%; transform: rotate(180deg); }
+.page-flow .cache::before, .page-flow .cache::after {
+  left: calc(16.667% - .0833rem); right: calc(33.333% - .1667rem);
+}
+.page-flow span:has(+ .fork)::after, .page-flow .cache > .route:last-child::after {
+  content: ''; position: absolute; left: 50%; top: 100%; height: .85rem; border-left: 1px solid var(--line);
+}
+.page-flow .cache > .route:last-child::after { top: auto; bottom: 0; }
+.page-flow .subflow-body > .fork + span::before,
+.page-flow .route > .fork + span::before { line-height: .85rem; }
+.page-flow small {
+  display: block; color: var(--sl-color-gray-2); font-size: .875rem; font-weight: 400;
+}
+@media (max-width: 42rem) {
+  .page-flow .cache { display: flex; flex-direction: column; gap: 1rem; }
+  .page-flow .cache::before, .page-flow .cache::after { inset-inline: 50% auto; border: 0; border-left: 1px solid var(--line); }
+  .page-flow .cache > .route { border: 1px dashed var(--line); border-radius: .8rem; padding: .4rem; background: none; }
+  .page-flow .cache > .route:last-child::after { bottom: .4rem; }
+  .page-flow span, .page-flow small { overflow-wrap: anywhere; }
+}

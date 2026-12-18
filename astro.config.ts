@@ -15,7 +15,18 @@ export default defineConfig({
     starlight({
       favicon: `/favicon.svg?v=${faviconVersion}`,
       plugins: [starlightThemeBlack({ navLinks: [] })],
-      sidebar: [],
+      customCss: ['./src/page-flow.css'],
+      sidebar: [
+        {
+          label: 'How Browsers Work',
+          items: [
+            { label: 'Overview', link: '/' },
+            { slug: 'navigation' },
+            { slug: 'rendering' },
+            { slug: 'interaction' },
+          ],
+        },
+      ],
       title: 'Pagvoid',
     }),
   ],
