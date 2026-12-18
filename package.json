@@ -13,6 +13,7 @@
     "directory": "docs"
   },
   "bugs": "https://github.com/adrian-ub/starlight-theme-black/issues",
+  "packageManager": "pnpm@12.21.0",
   "engines": {
     "node": ">=22.12.0"
   },
