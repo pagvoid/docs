@@ -13,7 +13,30 @@ tableOfContents: false
     </div>
     <span>Start navigation<small>Press Enter to request the destination. Chrome can prepare a renderer while the request is in flight.</small></span>
     <span>Service worker interception<small>A controlling worker can <a href="#response">return a response</a> directly. Otherwise the request follows the fetch path below.</small></span>
-    <span>Check <a href="#http-cache">HTTP cache</a><small>If reusable, go to <a href="#response">Read response</a>.</small></span>
+    <details class="subflow cache-decisions not-content" id="http-cache">
+      <summary>HTTP cache</summary>
+      <div class="subflow-body">
+        <div class="cache-step">
+          <span>Matching entry?<small>Method + URL + request headers listed in Vary</small></span>
+          <span>No · Send a GET<small>200 OK · Stream the HTML</small></span>
+        </div>
+        <div class="cache-step" data-path="Yes">
+          <span>Fresh and reusable?<small>Date and Age help estimate age. Compare it with Cache-Control: max-age or Expires. With no-cache, validate even if fresh.</small></span>
+          <span>Yes · Use cached HTML<small>No network request</small></span>
+        </div>
+        <div class="cache-step" data-path="No">
+          <span>Any validators?<small>ETag or Last-Modified</small></span>
+          <span>No · Send a GET<small>200 OK · Stream the HTML</small></span>
+        </div>
+        <div class="cache-step" data-path="Yes">
+          <span>Send a conditional GET<small>ETag → If-None-Match</small><small>Last-Modified → If-Modified-Since</small></span>
+          <span>200 OK · Changed<small>Stream the new HTML</small></span>
+        </div>
+        <div class="cache-step" data-path="Unchanged">
+          <span>304 Not Modified<small>Update headers and reuse the stored HTML</small></span>
+        </div>
+      </div>
+    </details>
     <details class="subflow not-content">
       <summary>Network request<small>On a cache miss or when validation is required</small></summary>
       <div class="subflow-body">
@@ -35,32 +58,6 @@ tableOfContents: false
     <span id="response">Read response<small>Check safety and content type. Route downloads to the download manager and continue here for HTML.</small></span>
     <span>Find a renderer process<small>Confirm the renderer for the final site after redirects</small></span>
     <span>Commit navigation<small>Send the document stream via IPC. Once the renderer confirms, update the address bar and session history.</small></span>
-  </div>
-</figure>
-
-## HTTP cache
-
-<figure class="page-flow cache-decisions not-content" aria-label="Browser HTTP cache decisions for a normal GET">
-  <div class="subflow-body">
-    <div class="cache-step">
-      <span>Matching entry?<small>Method + URL + request headers listed in Vary</small></span>
-      <span>No · Send a GET<small>200 OK · Stream the HTML</small></span>
-    </div>
-    <div class="cache-step" data-path="Yes">
-      <span>Fresh and reusable?<small>Date and Age help estimate age. Compare it with Cache-Control: max-age or Expires. With no-cache, validate even if fresh.</small></span>
-      <span>Yes · Use cached HTML<small>No network request</small></span>
-    </div>
-    <div class="cache-step" data-path="No">
-      <span>Any validators?<small>ETag or Last-Modified</small></span>
-      <span>No · Send a GET<small>200 OK · Stream the HTML</small></span>
-    </div>
-    <div class="cache-step" data-path="Yes">
-      <span>Send a conditional GET<small>ETag → If-None-Match</small><small>Last-Modified → If-Modified-Since</small></span>
-      <span>200 OK · Changed<small>Stream the new HTML</small></span>
-    </div>
-    <div class="cache-step" data-path="Unchanged">
-      <span>304 Not Modified<small>Update headers and reuse the stored HTML</small></span>
-    </div>
   </div>
 </figure>
 
