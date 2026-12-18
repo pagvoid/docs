@@ -13,35 +13,23 @@ tableOfContents: false
     </div>
     <span>Start navigation<small>Press Enter to request the destination. Chrome can prepare a renderer while the request is in flight.</small></span>
     <span>Service worker interception<small>A controlling worker can <a href="#response">return a response</a> directly. Otherwise the request follows the fetch path below.</small></span>
+    <span>Check <a href="#http-cache">HTTP cache</a><small>If reusable, go to <a href="#response">Read response</a>.</small></span>
     <details class="subflow not-content">
-      <summary>Check HTTP cache<small>Can the browser reuse stored HTML without waiting for the server?</small></summary>
+      <summary>Network request<small>On a cache miss or when validation is required</small></summary>
       <div class="subflow-body">
-        <span>Find a matching response<small>Check the URL, method and request headers named by Vary. A miss goes straight to the network.</small></span>
-        <span>Can Chrome serve this copy now?<small>Compare its age with its freshness lifetime and check <a href="#http-cache">Cache-Control directives</a>.</small></span>
-        <div class="fork cache">
+        <span>Can Chrome reuse a connection?</span>
+        <div class="fork">
           <div class="route">
-            <span>Yes · Cache hit<small>Read the matching HTML. A stale copy may also qualify for background revalidation.</small></span>
+            <span>Yes · Reuse connection</span>
           </div>
           <div class="route">
-            <span>No · Miss or revalidation<small>Can the browser reuse an existing connection?</small></span>
-            <div class="fork">
-              <div class="route">
-                <span>Yes · Reuse connection</span>
-              </div>
-              <div class="route">
-                <span>No · New connection<small>HTTP/2 over TLS</small></span>
-                <span>DNS resolution<small>Use a cached IP address or query DNS on a miss</small></span>
-                <span>TCP handshake</span>
-                <span>TLS handshake</span>
-              </div>
-            </div>
-            <span>HTTP GET<small>For validation, send If-None-Match or If-Modified-Since, or both. For a redirect, follow the new URL and repeat the request checks.</small></span>
-            <div class="fork">
-              <span>200 OK<small>Stream the response body</small></span>
-              <span>304 Not Modified<small>Update cached headers and reuse the stored HTML</small></span>
-            </div>
+            <span>No · New connection<small>HTTP/2 over TLS</small></span>
+            <span>DNS resolution<small>Use a cached IP address or query DNS on a miss</small></span>
+            <span>TCP handshake</span>
+            <span>TLS handshake</span>
           </div>
         </div>
+        <span>HTTP GET<small>For a redirect, follow the new URL and repeat the request checks.</small></span>
       </div>
     </details>
     <span id="response">Read response<small>Check safety and content type. Route downloads to the download manager and continue here for HTML.</small></span>
