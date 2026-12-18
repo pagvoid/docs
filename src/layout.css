@@ -1,0 +1,9 @@
+@media (width > 1920px) {
+  :root {
+    --sl-content-width: 64rem;
+  }
+
+  [data-has-sidebar][data-has-toc] .main-pane {
+    max-width: var(--sl-content-width);
+  }
+}
