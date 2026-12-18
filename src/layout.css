@@ -1,3 +1,9 @@
+.markdown-actions-item > svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
 @media (width > 1920px) {
   :root {
     --sl-content-width: 64rem;
