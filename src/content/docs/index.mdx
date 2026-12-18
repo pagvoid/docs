@@ -84,7 +84,6 @@ pagination: false
       <span>Display the frame<small>The display compositor combines page content with the browser UI and draws the result on screen</small></span>
     </div>
   </details>
-  <div class="milestone">Initial load complete<small>After all frames finish their load handlers, Chrome stops the loading indicator. Painting and interaction can start earlier.</small></div>
   <details class="subflow not-content" id="interaction">
     <summary class="stage">Interaction<small>The browser handles user input and updates the next frame when the page changes.</small></summary>
     <div class="subflow-body">
@@ -112,7 +111,6 @@ pagination: false
 
 ## References
 
-- <a href="https://developer.chrome.com/blog/inside-browser-part1?hl=en" target="_blank" rel="noopener noreferrer">Inside look at modern web browser (part 1)</a> — Chrome for Developers
 - <a href="https://developer.chrome.com/blog/inside-browser-part2?hl=en" target="_blank" rel="noopener noreferrer">Inside look at modern web browser (part 2)</a> — Chrome for Developers
 - <a href="https://developer.chrome.com/blog/inside-browser-part3?hl=en" target="_blank" rel="noopener noreferrer">Inside look at modern web browser (part 3)</a> — Chrome for Developers
 - <a href="https://developer.chrome.com/blog/inside-browser-part4?hl=en" target="_blank" rel="noopener noreferrer">Inside look at modern web browser (part 4)</a> — Chrome for Developers
@@ -150,10 +148,6 @@ pagination: false
   .page-flow .stage { background: var(--sl-color-white); color: var(--sl-color-black); border-radius: 1.5rem; }
   .page-flow .stage :is(small, a) { color: inherit; }
   .page-flow [id] { scroll-margin-top: 6rem; }
-  .page-flow .milestone {
-    margin-block: 1rem 2rem; padding: .75rem; font-weight: 600;
-    background: var(--sl-color-gray-6); border: 1px dashed var(--sl-color-gray-5); border-radius: .65rem;
-  }
   .page-flow .route { background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat; }
   .page-flow .fork { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
   .page-flow .cache { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
