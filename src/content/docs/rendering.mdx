@@ -1,10 +1,15 @@
 ---
 title: Rendering
+description: How a browser turns HTML and CSS into pixels on the screen.
+pubDatetime: 2026-12-18T00:00:00Z
+tags: [Browser]
+series: How Browsers Work
+order: 2
 ---
 
 The renderer builds the page from incoming HTML and CSS. As resources arrive or user input changes the page, the browser can repeat the steps needed to draw another frame.
 
-<figure class="page-flow not-content" aria-label="Rendering flow">
+<figure class="page-flow not-content not-prose" aria-label="Rendering flow">
   <div class="subflow-body">
     <span>Parse HTML<small>The renderer’s main thread can start parsing while the document is still downloading.</small></span>
     <span>Build the DOM<small>The parser turns HTML into nodes. The preload scanner can look ahead and start CSS, JS and image downloads in parallel.</small></span>

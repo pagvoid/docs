@@ -1,0 +1,39 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import Main from "@/components/Main.astro";
+import Footer from "@/components/Footer.astro";
+import Card from "@/components/Card.astro";
+import Overview from "@/overview.mdx";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getSeriesPosts } from "@/utils/getSeriesPosts";
+import { slugifyStr } from "@/utils/slugify";
+import config from "@/config";
+
+const posts = getSortedPosts(await getCollection("posts"));
+const names = [...new Set(posts.flatMap(p => p.data.series ?? []))].sort();
+---
+<Layout title={`Series | ${config.site.title}`} description="Read related articles in order.">
+  <Header />
+  <Breadcrumb />
+  <Main pageTitle="Series" pageDesc="Read related articles in order.">
+    {names.map(name => (
+      <section id={slugifyStr(name)} class="border-border border-t pt-6">
+        <h2 class="text-2xl font-semibold">{name}</h2>
+        {name === "How Browsers Work" && (
+          <details class="app-prose mt-3">
+            <summary class="text-accent cursor-pointer">Series overview</summary>
+            <Overview />
+          </details>
+        )}
+        <ol class="list-decimal ps-8">
+          {getSeriesPosts(posts, name)
+            .map(p => <Card variant="h3" {...p} />)}
+        </ol>
+      </section>
+    ))}
+  </Main>
+  <Footer />
+</Layout>

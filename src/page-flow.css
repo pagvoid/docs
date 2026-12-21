@@ -1,8 +1,21 @@
+.page-flow {
+  --sl-color-white: var(--foreground);
+  --sl-color-bg: var(--background);
+  --sl-color-gray-2: color-mix(in srgb, var(--foreground) 78%, var(--background));
+  --sl-color-gray-3: var(--muted-foreground);
+  --sl-color-gray-4: color-mix(in srgb, var(--foreground) 42%, var(--background));
+  --sl-color-gray-5: color-mix(in srgb, var(--foreground) 22%, var(--background));
+  --sl-color-gray-6: color-mix(in srgb, var(--foreground) 9%, var(--background));
+  font-family: system-ui, sans-serif;
+  font-size: 1rem;
+  color: var(--foreground);
+}
 .page-flow { margin-inline: 0; --line: var(--sl-color-gray-3); text-align: center; line-height: 1.4; }
 .page-flow :is(span, div, small) { margin: 0; position: relative; }
 .page-flow span { display: block; border: 1px solid var(--sl-color-gray-5); border-radius: .65rem; font-weight: 600; padding: .5rem; overflow-wrap: anywhere; }
 .page-flow .subflow-body > span, .page-flow summary { max-width: 27rem; margin-inline: auto; }
 .page-flow details.subflow {
+  display: block; cursor: auto; user-select: text;
   position: relative; margin: 0;
   border-inline-start: 0; padding-inline-start: 0;
 }

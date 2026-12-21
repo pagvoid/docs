@@ -1,33 +1,53 @@
 {
-  "name": "starlight-theme-black-docs",
+  "name": "pagvoid",
   "type": "module",
-  "version": "0.0.1",
-  "private": true,
-  "description": "Starlight theme inspired by Shadcn docs",
-  "author": "adrian-ub",
-  "license": "MIT",
-  "homepage": "https://github.com/adrian-ub/starlight-theme-black",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/adrian-ub/starlight-theme-black.git",
-    "directory": "docs"
-  },
-  "bugs": "https://github.com/adrian-ub/starlight-theme-black/issues",
-  "packageManager": "pnpm@12.21.0",
+  "version": "7.2.1",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.23.4"
   },
   "scripts": {
     "dev": "astro dev",
-    "start": "astro dev",
-    "build": "astro build",
+    "build": "astro check && astro build && pagefind --site dist && node copy-pagefind.mjs",
     "preview": "astro preview",
-    "astro": "astro"
+    "sync": "astro sync",
+    "astro": "astro",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "lint": "eslint .",
+    "start": "astro dev"
   },
   "dependencies": {
-    "@astrojs/starlight": "0.43.1",
-    "astro": "7.4.13",
-    "sharp": "0.35.5",
-    "starlight-theme-black": "0.7.2"
-  }
+    "@astrojs/markdown-remark": "^7.3.9",
+    "@astrojs/mdx": "^8.1.6",
+    "@astrojs/rss": "^4.0.19",
+    "@astrojs/sitemap": "^3.7.5",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.12",
+    "dayjs": "^1.11.23",
+    "lodash.kebabcase": "^4.1.1",
+    "rehype-callouts": "^2.2.0",
+    "remark-collapse": "^0.1.2",
+    "remark-toc": "^9.0.0",
+    "satori": "^0.63.2",
+    "sharp": "^0.35.5",
+    "slugify": "^1.6.9",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@pagefind/default-ui": "^1.6.0",
+    "@shikijs/transformers": "^4.6.0",
+    "@tailwindcss/typography": "^0.5.20",
+    "@types/lodash.kebabcase": "^4.1.9",
+    "@typescript-eslint/parser": "^8.73.0",
+    "eslint": "^10.15.0",
+    "eslint-plugin-astro": "^3.2.1",
+    "pagefind": "^1.6.0",
+    "prettier": "3.10.1",
+    "prettier-plugin-astro": "0.14.1",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "typescript": "^6.0.3"
+  },
+  "private": true,
+  "packageManager": "pnpm@12.21.0"
 }
