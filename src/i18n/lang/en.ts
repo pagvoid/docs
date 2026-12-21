@@ -3,7 +3,6 @@ import type { UIStrings } from "../types";
 export default {
   nav: {
     home: "Home",
-    posts: "Posts",
     archives: "Archives",
     search: "Search",
   },
@@ -20,25 +19,11 @@ export default {
     previousPost: "Previous Post",
     nextPost: "Next Post",
   },
-  pagination: {
-    prev: "Prev",
-    next: "Next",
-    page: "Page",
-  },
-  home: {
-    socialLinks: "Social Links",
-    featured: "Featured",
-    recentPosts: "Recent Posts",
-    allPosts: "All Posts",
-  },
   footer: {
     copyright: "Copyright",
     allRightsReserved: "All rights reserved.",
   },
   pages: {
-    postsTitle: "Posts",
-    postsDesc: "All the articles I've posted.",
-
     archivesTitle: "Archives",
     archivesDesc: "All the articles I've archived.",
 

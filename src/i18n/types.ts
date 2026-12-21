@@ -1,7 +1,6 @@
 export interface UIStrings {
   nav: {
     home: string;
-    posts: string;
     archives: string;
     search: string;
   };
@@ -19,25 +18,11 @@ export interface UIStrings {
     previousPost: string;
     nextPost: string;
   };
-  pagination: {
-    prev: string;
-    next: string;
-    page: string;
-  };
-  home: {
-    socialLinks: string;
-    featured: string;
-    recentPosts: string;
-    allPosts: string;
-  };
   footer: {
     copyright: string;
     allRightsReserved: string;
   };
   pages: {
-    postsTitle: string;
-    postsDesc: string;
-
     archivesTitle: string;
     archivesDesc: string;
 
