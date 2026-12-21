@@ -14,7 +14,7 @@ const posts = getSortedPosts(await getCollection("posts"))
 <Layout>
   <Header />
   <Main class="pt-8" pageTitle="Articles">
-    <ul class="divide-border divide-y [&>li+li]:pt-6">
+    <ul class="divide-border divide-y [&>li]:my-0 [&>li]:py-6">
       {posts.map(post => <Card {...post} />)}
     </ul>
   </Main>
