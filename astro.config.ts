@@ -25,6 +25,7 @@ import config from "./astro-paper.config";
 export default defineConfig({
   site: config.site.url,
   redirects: {
+    "/listening-and-speaking/": "/english-listening-and-speaking/",
     "/series/": "/",
     "/navigation/": "/how-browsers-work/#navigation",
     "/rendering/": "/how-browsers-work/#rendering",
