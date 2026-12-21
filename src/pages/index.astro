@@ -7,7 +7,7 @@ import Footer from "@/components/Footer.astro";
 import Card from "@/components/Card.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 
-const posts = getSortedPosts(await getCollection("posts", ({ data }) => !data.parent))
+const posts = getSortedPosts(await getCollection("posts"))
   .sort((a, b) => (a.data.order ?? Infinity) - (b.data.order ?? Infinity));
 ---
 

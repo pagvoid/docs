@@ -4,19 +4,157 @@ description: How Chrome loads a page, draws it on screen, and responds to clicks
 pubDatetime: 2026-12-18T00:00:00Z
 tags: [Browser]
 order: 1
-hideToc: true
 ---
 
 You can start reading an article while its images are still downloading. You can even follow a link before the rest of the page appears. Chrome makes this possible by overlapping navigation, rendering, and interaction.
 
-## [Navigation](/navigation/)
+## Navigation
 
 When you enter a URL, Chrome looks for a response in the cache or requests the document from the server. Once Chrome commits the navigation, the renderer can start parsing the HTML it has received.
 
-## [Rendering](/rendering/)
+<figure class="page-flow not-content not-prose" aria-label="Navigation flow">
+  <div class="subflow-body">
+    <span>Enter address or keywords<small>Browser process · UI thread</small></span>
+    <span>Handling input<small>The UI thread identifies a search query or URL</small></span>
+    <div class="fork">
+      <span>Search query<small>Build the search engine URL</small></span>
+      <span>Web address<small>Parse and normalize the URL</small></span>
+    </div>
+    <span>Start navigation<small>Press Enter to request the destination. Chrome can prepare a renderer while the request is in flight.</small></span>
+    <span>Service worker interception<small>A controlling worker can <a href="#response">return a response</a> directly. Otherwise the request follows the fetch path below.</small></span>
+    <details class="subflow cache-decisions not-content" id="http-cache">
+      <summary>HTTP cache</summary>
+      <div class="subflow-body">
+        <div class="cache-step">
+          <span>Matching entry?<small>Method + URL + request headers listed in Vary</small></span>
+          <span>No · GET without validators</span>
+        </div>
+        <div class="cache-step" data-path="Yes">
+          <span>Determine freshness lifetime<small>Use Cache-Control: max-age if present. Otherwise, use Expires minus Date.</small><small>If neither is present, the browser may estimate the lifetime.</small><small>Servers that set max-age may also send Expires for compatibility with HTTP/1.0 caches.</small></span>
+        </div>
+        <div class="cache-step" data-path="">
+          <span>Fresh and reusable?<small>Estimate age using Date and Age. Is it below the freshness lifetime?</small><small>With no-cache, validate even if fresh.</small></span>
+          <span>Yes · Reuse directly</span>
+        </div>
+        <div class="cache-step" data-path="No">
+          <span>Any validators?<small>ETag or Last-Modified</small></span>
+          <span>No · GET without validators</span>
+        </div>
+        <div class="cache-step" data-path="Yes">
+          <span>Conditional GET<small>ETag → If-None-Match</small><small>Last-Modified → If-Modified-Since</small></span>
+        </div>
+      </div>
+    </details>
+    <div class="fork response-paths">
+      <div class="route">
+        <span>Use cached HTML<small>No network request</small></span>
+      </div>
+      <details class="subflow not-content">
+        <summary>Network request<small>Cache miss or revalidation</small></summary>
+        <div class="subflow-body">
+          <span>Can Chrome reuse a connection?</span>
+          <div class="fork">
+            <div class="route">
+              <span>Yes · Reuse connection</span>
+            </div>
+            <div class="route">
+              <span>No · New connection<small>HTTP/2 over TLS</small></span>
+              <span>DNS resolution<small>Use a cached IP address or query DNS on a miss</small></span>
+              <span>TCP handshake</span>
+              <span>TLS handshake</span>
+            </div>
+          </div>
+          <span>HTTP GET<small>For a redirect, follow the new URL and repeat the request checks.</small></span>
+          <div class="fork">
+            <span>200 OK<small>Stream the HTML</small></span>
+            <span>304 Not Modified<small>Update headers and reuse the stored HTML</small></span>
+          </div>
+        </div>
+      </details>
+    </div>
+    <span id="response">Read response<small>Check safety and content type. Route downloads to the download manager and continue here for HTML.</small></span>
+    <span>Find a renderer process<small>Confirm the renderer for the final site after redirects</small></span>
+    <span>Commit navigation<small>Send the document stream via IPC. Once the renderer confirms, update the address bar and session history.</small></span>
+  </div>
+</figure>
+
+## Rendering
 
 As more HTML arrives, the renderer builds the DOM, computes styles, and lays out the page. It can display the first paragraphs while the browser fetches images and fonts. Those resources can change what appears in later frames.
 
-## [Interaction](/interaction/)
+<figure class="page-flow not-content not-prose" aria-label="Rendering flow">
+  <div class="subflow-body">
+    <span>Parse HTML<small>The renderer’s main thread can start parsing while the document is still downloading.</small></span>
+    <span>Build the DOM<small>The parser turns HTML into nodes. The preload scanner can look ahead and start CSS, JS and image downloads in parallel.</small></span>
+    <details class="subflow not-content">
+      <summary>Stylesheets and synchronous scripts<small>A script can pause HTML parsing while it waits for earlier stylesheets.</small></summary>
+      <div class="subflow-body">
+        <span>Encounter a stylesheet link<small>The HTML parser keeps going while the stylesheet loads.</small></span>
+        <div class="fork">
+          <div class="route">
+            <span>Continue parsing HTML<small>Reach an external classic script without async or defer</small></span>
+            <span>Pause HTML parsing<small>Wait for the script download to finish if it’s still in progress.</small></span>
+          </div>
+          <div class="route">
+            <span>Load the stylesheet<small>CSS and JavaScript can download at the same time.</small></span>
+            <span>CSS → CSSOM<small>Parse the stylesheet into CSS rules</small></span>
+          </div>
+        </div>
+        <span class="script-wait">Wait for both before running JS<small>If the script downloads first, HTML parsing stays paused until all earlier script-blocking stylesheets are ready.</small></span>
+        <span>Execute JavaScript<small>HTML parsing remains paused while the script runs.</small></span>
+        <span>Resume HTML parsing<small>Continue building the DOM after the script finishes.</small></span>
+      </div>
+    </details>
+    <span id="style-calculation">Style calculation<small>Match CSS rules to DOM nodes and compute styles</small></span>
+    <span>Layout<small>Build the layout tree and calculate box sizes and positions</small></span>
+    <span>Paint<small>Record what to draw and in which order</small></span>
+    <details class="subflow not-content">
+      <summary id="compositing">Compositing<small>Turn paint records into pixels and combine layers into a frame</small></summary>
+      <div class="subflow-body">
+        <span>Organize layers<small>The main thread groups page content into layers.</small></span>
+        <span>Commit<small>The main thread sends layer information and paint records to the compositor thread.</small></span>
+        <span>Tiling<small>The compositor thread splits layers into tiles.</small></span>
+        <span id="tiles">Rasterization<small>Raster workers turn paint records into pixels for each tile, starting with visible and nearby tiles.</small></span>
+        <span id="compositor-frame">Build a compositor frame<small>The compositor thread uses draw quads to specify which tiles to draw and where. Scrolling can reuse existing tiles.</small></span>
+        <span>Submit the frame<small>The compositor thread sends the frame to the display compositor via IPC.</small></span>
+      </div>
+    </details>
+    <span>Display the frame<small>The display compositor combines page content with the browser UI and draws the result on screen</small></span>
+  </div>
+</figure>
 
-Once a link is visible and responds to input, you can click it to start another navigation. If you scroll instead, the compositor can often reuse pixels it has already drawn to show the next part of the article.
+## Interaction
+
+A click on a link can start another [navigation](#navigation). Scrolling often lets the compositor reuse pixels it has already drawn to show the next part of the page.
+
+<figure class="page-flow not-content not-prose" aria-label="Interaction flow">
+  <div class="subflow-body">
+    <span>Scroll, tap or click<small>Browser process → Renderer compositor</small></span>
+    <details class="subflow not-content">
+      <summary>Route input<small>Can the compositor scroll without waiting for the main thread?</small></summary>
+      <div class="subflow-body">
+        <div class="fork">
+          <div class="route">
+            <span>Yes · Compositor thread<small>For a scroll in a fast-scrollable region, update the viewport immediately</small></span>
+            <span>Reuse existing tiles<small>Request newly exposed tiles as needed. Passive listeners allow scrolling to proceed without waiting.</small></span>
+          </div>
+          <div class="route">
+            <span>No · Main thread<small>Hit-test the coordinates to find the event target</small></span>
+            <span>Dispatch the event<small>Run listeners. A non-passive listener can cancel a cancelable default action.</small></span>
+            <span>Apply changes<small>Continuous input events may be coalesced. Schedule visual updates with requestAnimationFrame.</small></span>
+          </div>
+        </div>
+      </div>
+    </details>
+    <span>Update the next frame<small>For visual changes, resume at <a href="#style-calculation">style calculation</a>, <a href="#tiles">rasterization</a> or <a href="#compositor-frame">frame assembly</a> as needed.</small></span>
+  </div>
+</figure>
+
+## References
+
+- [HTTP Caching (RFC 9111)](https://www.rfc-editor.org/rfc/rfc9111.html) — storage, freshness and validation
+- [HTTP Semantics (RFC 9110, section 13.2.2)](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.2.2) — precedence of conditional headers
+- [HTTP Cache-Control Extensions (RFC 5861)](https://www.rfc-editor.org/rfc/rfc5861.html#section-3) — background revalidation
+- <a href="https://developer.chrome.com/blog/inside-browser-part2?hl=en" target="_blank" rel="noopener noreferrer">Inside look at modern web browser (part 2)</a> — Chrome for Developers
+- <a href="https://developer.chrome.com/blog/inside-browser-part3?hl=en" target="_blank" rel="noopener noreferrer">Inside look at modern web browser (part 3)</a> — Chrome for Developers
+- <a href="https://developer.chrome.com/blog/inside-browser-part4?hl=en" target="_blank" rel="noopener noreferrer">Inside look at modern web browser (part 4)</a> — Chrome for Developers

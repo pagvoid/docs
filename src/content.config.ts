@@ -1,4 +1,4 @@
-import { reference, defineCollection } from "astro:content";
+import { defineCollection } from "astro:content";
 import { z } from "astro/zod";
 import { glob } from "astro/loaders";
 import config from "@/config";
@@ -13,7 +13,6 @@ const posts = defineCollection({
       pubDatetime: z.date(),
       modDatetime: z.date().optional().nullable(),
       title: z.string(),
-      parent: reference("posts").optional(),
       order: z.number().int().positive().optional(),
       featured: z.boolean().optional(),
       draft: z.boolean().optional(),

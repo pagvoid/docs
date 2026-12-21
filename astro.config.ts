@@ -24,7 +24,12 @@ import config from "./astro-paper.config";
 
 export default defineConfig({
   site: config.site.url,
-  redirects: { "/series/": "/" },
+  redirects: {
+    "/series/": "/",
+    "/navigation/": "/how-browsers-work/#navigation",
+    "/rendering/": "/how-browsers-work/#rendering",
+    "/interaction/": "/how-browsers-work/#interaction",
+  },
   integrations: [
     mdx(),
     sitemap({
