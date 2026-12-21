@@ -1,0 +1,67 @@
+When you enter a URL, Chrome looks for a response in the cache or requests the document from the server. Once Chrome commits the navigation, the renderer can start parsing the HTML it has received.
+
+<figure class="page-flow not-content not-prose" aria-label="Navigation flow">
+  <div class="subflow-body">
+    <span>Enter address or keywords<small>Browser process · UI thread</small></span>
+    <span>Handling input<small>The UI thread identifies a search query or URL</small></span>
+    <div class="fork">
+      <span>Search query<small>Build the search engine URL</small></span>
+      <span>Web address<small>Parse and normalize the URL</small></span>
+    </div>
+    <span>Start navigation<small>Press Enter to request the destination. Chrome can prepare a renderer while the request is in flight.</small></span>
+    <span>Service worker interception<small>A controlling worker can <a href="#response">return a response</a> directly. Otherwise the request follows the fetch path below.</small></span>
+    <details class="subflow cache-decisions not-content" id="http-cache">
+      <summary>HTTP cache</summary>
+      <div class="subflow-body">
+        <div class="cache-step">
+          <span>Matching entry?<small>Method + URL + request headers listed in Vary</small></span>
+          <span>No · GET without validators</span>
+        </div>
+        <div class="cache-step" data-path="Yes">
+          <span>Determine freshness lifetime<small>Use Cache-Control: max-age if present. Otherwise, use Expires minus Date.</small><small>If neither is present, the browser may estimate the lifetime.</small><small>Servers that set max-age may also send Expires for compatibility with HTTP/1.0 caches.</small></span>
+        </div>
+        <div class="cache-step" data-path="">
+          <span>Fresh and reusable?<small>Estimate age using Date and Age. Is it below the freshness lifetime?</small><small>With no-cache, validate even if fresh.</small></span>
+          <span>Yes · Reuse directly</span>
+        </div>
+        <div class="cache-step" data-path="No">
+          <span>Any validators?<small>ETag or Last-Modified</small></span>
+          <span>No · GET without validators</span>
+        </div>
+        <div class="cache-step" data-path="Yes">
+          <span>Conditional GET<small>ETag → If-None-Match</small><small>Last-Modified → If-Modified-Since</small></span>
+        </div>
+      </div>
+    </details>
+    <div class="fork response-paths">
+      <div class="route">
+        <span>Use cached HTML<small>No network request</small></span>
+      </div>
+      <details class="subflow not-content">
+        <summary>Network request<small>Cache miss or revalidation</small></summary>
+        <div class="subflow-body">
+          <span>Can Chrome reuse a connection?</span>
+          <div class="fork">
+            <div class="route">
+              <span>Yes · Reuse connection</span>
+            </div>
+            <div class="route">
+              <span>No · New connection<small>HTTP/2 over TLS</small></span>
+              <span>DNS resolution<small>Use a cached IP address or query DNS on a miss</small></span>
+              <span>TCP handshake</span>
+              <span>TLS handshake</span>
+            </div>
+          </div>
+          <span>HTTP GET<small>For a redirect, follow the new URL and repeat the request checks.</small></span>
+          <div class="fork">
+            <span>200 OK<small>Stream the HTML</small></span>
+            <span>304 Not Modified<small>Update headers and reuse the stored HTML</small></span>
+          </div>
+        </div>
+      </details>
+    </div>
+    <span id="response">Read response<small>Check safety and content type. Route downloads to the download manager and continue here for HTML.</small></span>
+    <span>Find a renderer process<small>Confirm the renderer for the final site after redirects</small></span>
+    <span>Commit navigation<small>Send the document stream via IPC. Once the renderer confirms, update the address bar and session history.</small></span>
+  </div>
+</figure>

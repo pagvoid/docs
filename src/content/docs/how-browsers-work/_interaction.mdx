@@ -1,0 +1,24 @@
+A click on a link can start another [navigation](#navigation). Scrolling often lets the compositor reuse pixels it has already drawn to show the next part of the page.
+
+<figure class="page-flow not-content not-prose" aria-label="Interaction flow">
+  <div class="subflow-body">
+    <span>Scroll, tap or click<small>Browser process → Renderer compositor</small></span>
+    <details class="subflow not-content">
+      <summary>Route input<small>Can the compositor scroll without waiting for the main thread?</small></summary>
+      <div class="subflow-body">
+        <div class="fork">
+          <div class="route">
+            <span>Yes · Compositor thread<small>For a scroll in a fast-scrollable region, update the viewport immediately</small></span>
+            <span>Reuse existing tiles<small>Request newly exposed tiles as needed. Passive listeners allow scrolling to proceed without waiting.</small></span>
+          </div>
+          <div class="route">
+            <span>No · Main thread<small>Hit-test the coordinates to find the event target</small></span>
+            <span>Dispatch the event<small>Run listeners. A non-passive listener can cancel a cancelable default action.</small></span>
+            <span>Apply changes<small>Continuous input events may be coalesced. Schedule visual updates with requestAnimationFrame.</small></span>
+          </div>
+        </div>
+      </div>
+    </details>
+    <span>Update the next frame<small>For visual changes, resume at <a href="#style-calculation">style calculation</a>, <a href="#tiles">rasterization</a> or <a href="#compositor-frame">frame assembly</a> as needed.</small></span>
+  </div>
+</figure>
