@@ -55,10 +55,17 @@ const flowHeadings: Record<string, typeof headings> = {
     { depth: 3, slug: "compositor-frame", text: "Build a compositor frame" },
   ],
 };
+const sectionHeadings: Record<string, typeof headings> = {};
+if (post.id === "how-browsers-work") {
+  Object.assign(sectionHeadings, flowHeadings);
+} else if (post.id === "english-listening-and-speaking") {
+  const { getHeadings } = await import("@/content/docs/english-listening-and-speaking/_phonemes.mdx");
+  sectionHeadings["the-44-phonemes-of-english"] = getHeadings();
+}
 const tocHeadings = config.features.toc && !hideToc
   ? headings.flatMap(heading => [
       heading,
-      ...(post.id === "how-browsers-work" ? flowHeadings[heading.slug] ?? [] : []),
+      ...(sectionHeadings[heading.slug] ?? []),
     ])
   : [];
 
