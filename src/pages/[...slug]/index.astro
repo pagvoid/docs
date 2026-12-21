@@ -147,7 +147,7 @@ const ogImage = ogImageUrl
     </div>
 
     {post.data.series && (
-      <a class="text-accent hover:underline" href={`/series/#${slugifyStr(post.data.series)}`}>
+      <a class="text-accent underline decoration-muted-foreground underline-offset-4 hover:decoration-accent" href={`/series/#${slugifyStr(post.data.series)}`}>
         {post.data.series}{post.data.order && ` · Part ${post.data.order}`}
       </a>
     )}
