@@ -1,17 +1,22 @@
 ---
 title: How Browsers Work
+description: How Chrome loads a page, draws it on screen, and responds to clicks and scrolling.
+pubDatetime: 2026-12-18T00:00:00Z
+tags: [Browser]
+order: 1
+hideToc: true
 ---
 
 You can start reading an article while its images are still downloading. You can even follow a link before the rest of the page appears. Chrome makes this possible by overlapping navigation, rendering, and interaction.
 
-### [Navigation](/navigation/)
+## [Navigation](/navigation/)
 
 When you enter a URL, Chrome looks for a response in the cache or requests the document from the server. Once Chrome commits the navigation, the renderer can start parsing the HTML it has received.
 
-### [Rendering](/rendering/)
+## [Rendering](/rendering/)
 
 As more HTML arrives, the renderer builds the DOM, computes styles, and lays out the page. It can display the first paragraphs while the browser fetches images and fonts. Those resources can change what appears in later frames.
 
-### [Interaction](/interaction/)
+## [Interaction](/interaction/)
 
 Once a link is visible and responds to input, you can click it to start another navigation. If you scroll instead, the compositor can often reuse pixels it has already drawn to show the next part of the article.
