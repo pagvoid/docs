@@ -30,9 +30,17 @@ The renderer builds the page from incoming HTML and CSS. As resources arrive or 
     <span id="style-calculation">Style calculation<small>Match CSS rules to DOM nodes and compute styles</small></span>
     <span>Layout<small>Build the layout tree and calculate box sizes and positions</small></span>
     <span>Paint<small>Record what to draw and in which order</small></span>
-    <span>Organize layers<small>Pass paint records and layer information to the compositor thread</small></span>
-    <span id="tiles">Rasterization<small>The compositor splits layers into tiles. Raster workers turn visible and nearby tiles into pixels first.</small></span>
-    <span id="compositing">Compositing<small>Combine tile positions and textures into draw quads, then submit a compositor frame via IPC</small></span>
+    <details class="subflow not-content">
+      <summary id="compositing">Compositing<small>Turn paint records into pixels and combine layers into a frame</small></summary>
+      <div class="subflow-body">
+        <span>Organize layers<small>The main thread groups page content into layers.</small></span>
+        <span>Commit<small>The main thread sends layer information and paint records to the compositor thread.</small></span>
+        <span>Tiling<small>The compositor thread splits layers into tiles.</small></span>
+        <span id="tiles">Rasterization<small>Raster workers turn paint records into pixels for each tile, starting with visible and nearby tiles.</small></span>
+        <span id="compositor-frame">Build a compositor frame<small>The compositor thread uses draw quads to specify which tiles to draw and where. Scrolling can reuse existing tiles.</small></span>
+        <span>Submit the frame<small>The compositor thread sends the frame to the display compositor via IPC.</small></span>
+      </div>
+    </details>
     <span>Display the frame<small>The display compositor combines page content with the browser UI and draws the result on screen</small></span>
   </div>
 </figure>
