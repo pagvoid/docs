@@ -61,6 +61,10 @@ if (post.id === "how-browsers-work") {
 } else if (post.id === "english-listening-and-speaking") {
   const { getHeadings } = await import("@/content/docs/english-listening-and-speaking/_phonemes.mdx");
   sectionHeadings["the-44-phonemes-of-english"] = getHeadings();
+  const connectedSpeech = await import("@/content/docs/english-listening-and-speaking/_connected-speech.mdx");
+  sectionHeadings["connected-speech"] = connectedSpeech.getHeadings();
+  const prosody = await import("@/content/docs/english-listening-and-speaking/_prosody.mdx");
+  sectionHeadings["prosody"] = prosody.getHeadings();
 }
 const tocHeadings = config.features.toc && !hideToc
   ? headings.flatMap(heading => [
